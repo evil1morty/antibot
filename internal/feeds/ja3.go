@@ -7,10 +7,6 @@ import (
 	"strings"
 )
 
-func init() {
-	parsers["salesforce-ja3"] = parseHashDescCSV
-}
-
 var (
 	ja3BrowserRe = regexp.MustCompile(`(?i)msie|trident/|internet explorer|mozilla/|opera|safari|chrom|firefox|\bedge\b`)
 	// "Malware Test FP" rows are traffic captured on infected machines; the

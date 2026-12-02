@@ -9,8 +9,6 @@ import (
 	"strings"
 )
 
-func init() { parsers["ja3er-uas"] = parseJA3erUAs }
-
 var ja3erToolUA = regexp.MustCompile(`(?i)^(curl|wget|python|go-http-client|java|okhttp|apache-http|axios|node|undici|libwww|scrapy|aiohttp|httpx|guzzle|ruby|php|powershell|postman|insomnia|dart|reqwest)|bot\b|spider|crawl`)
 
 // parseJA3erUAs reads JA3er's getAllUasJson dump (a JSON array of

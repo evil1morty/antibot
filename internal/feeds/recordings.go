@@ -10,8 +10,6 @@ import (
 	"antibot/internal/fp"
 )
 
-func init() { parsers["recordings"] = parseRecordings }
-
 // parseRecordings reads the output of tools/recorder (export.py): one JSON
 // object per line, already classified on the recording machine.
 func parseRecordings(_ Env, _ Feed, body []byte) (Result, error) {

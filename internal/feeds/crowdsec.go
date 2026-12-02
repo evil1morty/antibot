@@ -7,8 +7,6 @@ import (
 	"antibot/internal/ipset"
 )
 
-func init() { parsers["crowdsec"] = parseCrowdSec }
-
 // parseCrowdSec reads a CrowdSec LAPI decisions stream
 // (GET /v1/decisions/stream?startup=true, header X-Api-Key from the bouncer
 // key). Active "ban" decisions on IPs and ranges become this feed's ranges,

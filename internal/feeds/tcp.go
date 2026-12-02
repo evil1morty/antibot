@@ -8,16 +8,14 @@ import (
 	"antibot/internal/tcpfp"
 )
 
-func init() {
-	parsers["p0f"] = func(_ Env, _ Feed, body []byte) (Result, error) {
-		s, err := tcpfp.ParseP0f(body)
-		return Result{TCPSigs: s}, err
-	}
-	parsers["satori-tcp"] = func(_ Env, _ Feed, body []byte) (Result, error) {
-		s, err := tcpfp.ParseSatori(body)
-		return Result{TCPSigs: s}, err
-	}
-	parsers["satori-ua"] = parseSatoriUA
+func parseP0f(_ Env, _ Feed, body []byte) (Result, error) {
+	s, err := tcpfp.ParseP0f(body)
+	return Result{TCPSigs: s}, err
+}
+
+func parseSatoriTCP(_ Env, _ Feed, body []byte) (Result, error) {
+	s, err := tcpfp.ParseSatori(body)
+	return Result{TCPSigs: s}, err
 }
 
 // satoriClass maps Satori device classes to bot categories; other classes

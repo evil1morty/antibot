@@ -12,12 +12,6 @@ import (
 	"antibot/internal/ipset"
 )
 
-func init() {
-	parsers["ipverse-bots"] = parseIpverseBots
-	parsers["ipverse-asmeta"] = parseIpverseASMeta
-	parsers["trap-lines"] = parseTrapLines
-}
-
 // ipverse bot-ip-blocks purposes -> bot_policy categories.
 var ipversePurpose = map[string]string{
 	"search": "search-engine", "ai-training": "ai-training", "ai-assistant": "ai-assistant",

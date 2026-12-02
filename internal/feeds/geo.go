@@ -22,12 +22,6 @@ type GeoRange struct {
 // TZCountry maps an IANA time zone to a country.
 type TZCountry struct{ TZ, CC string }
 
-func init() {
-	parsers["geo-tar"] = parseGeoTar
-	parsers["zonetab"] = parseZoneTab
-	parsers["tz-backward"] = parseTZBackward
-}
-
 // parseGeoTar reads a country-blocks archive: ipverse geo-ip-blocks
 // (country/<cc>/<cc>.json) or ipdeny (<cc>.zone CIDR lines).
 func parseGeoTar(_ Env, f Feed, body []byte) (Result, error) {

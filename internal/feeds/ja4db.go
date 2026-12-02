@@ -157,5 +157,3 @@ func famSplit(m map[ua.Family]int, total int) string {
 	}
 	return fmt.Sprintf("%d seen; %s", total, strings.Join(parts, ", "))
 }
-
-func init() { parsers["ja4db"] = parseJA4DB }

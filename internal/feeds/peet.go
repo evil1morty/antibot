@@ -15,8 +15,6 @@ import (
 	"antibot/internal/ua"
 )
 
-func init() { parsers["peet-tar"] = parsePeetTar }
-
 // parsePeetTar reads a repository tarball of tls.peet.ws-style capture JSON
 // files (e.g. 123xiao/tls_fingerprint_db). Captures come from visitors of a
 // public fingerprint checker, where scraper authors test impersonation, so

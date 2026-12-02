@@ -13,7 +13,10 @@ import (
 	"strconv"
 	"time"
 
+	"antibot/internal/bots"
+	"antibot/internal/iprep"
 	"antibot/internal/store"
+	"antibot/internal/ua"
 )
 
 // AdminHandler serves the management API. Bind it to localhost; if token is
@@ -306,4 +309,32 @@ func (e *Engine) reloadNow(ctx context.Context) {
 	} else {
 		e.Log.Error("reload", "err", err)
 	}
+}
+
+// Explain runs the decision pipeline for an arbitrary IP and User-Agent
+// without side effects on counters (admin /lookup). Traps and rate limits
+// are skipped.
+func (e *Engine) Explain(ctx context.Context, ip netip.Addr, uaStr string) map[string]any {
+	out := map[string]any{"ip": ip.String(), "ua": ua.Parse(uaStr)}
+	d := e.Data()
+	if d == nil {
+		return out
+	}
+	out["asn"] = d.ASN.Lookup(ip)
+	out["country"] = d.Geo.Country(ip)
+	out["ip_hits"] = d.IP.Lookup(ip)
+	sc, why := iprep.CategoryScore(d.IP.Lookup(ip))
+	out["ip_score"], out["ip_reasons"] = sc, why
+	var bs []map[string]any
+	for _, b := range d.Bots.Match(uaStr) {
+		item := map[string]any{"bot": b}
+		if (b.Action == bots.AllowVerified || b.Action == bots.Allow) && b.Verifiable() {
+			item["verified"] = e.verifyBot(ctx, d, b, ip, d.ASN.Lookup(ip).ASN)
+		}
+		bs = append(bs, item)
+	}
+	out["bots"] = bs
+	rules := e.Store.Rules()
+	out["ip_allow"], out["ip_deny"] = rules.IPAllow.Contains(ip), rules.IPDeny.Contains(ip)
+	return out
 }

@@ -38,8 +38,8 @@ type Settings struct {
 	PersistBans            bool
 	BotCacheSize           int
 	BadStatus              map[int]bool
-	BadStatusMax           int
-	BadStatusWindow        time.Duration
+	ProbeMax               int
+	ProbeLeak              time.Duration
 	BehaviorBan            time.Duration
 	TCPFingerprinting      bool
 	UARotationWindow       time.Duration
@@ -53,6 +53,13 @@ type Settings struct {
 	BeaconMissMax          int
 	PageViewsPerMin        int
 	MobileBanMinutes       int
+	BanEscalation          int
+	BanMax                 time.Duration
+	StrikeMemory           time.Duration
+	DenyContact            string
+	AlertWebhook           string
+	AlertFailMin           int
+	AlertBanMin            int
 	ContinueMaxScore       int
 	GPUMinSources          int
 	VersionMinPasses       int
@@ -118,8 +125,8 @@ func parseSettings(kv map[string]string) (Settings, error) {
 		PersistBans:            flag("persist_bans"),
 		BotCacheSize:           num("bot_cache_size"),
 		BadStatus:              map[int]bool{},
-		BadStatusMax:           num("bad_status_max"),
-		BadStatusWindow:        time.Duration(num("bad_status_window_seconds")) * time.Second,
+		ProbeMax:               num("probe_max"),
+		ProbeLeak:              time.Duration(num("probe_leak_seconds")) * time.Second,
 		BehaviorBan:            time.Duration(num("behavior_ban_minutes")) * time.Minute,
 		TCPFingerprinting:      flag("tcp_fingerprinting"),
 		UARotationWindow:       time.Duration(num("ua_rotation_window_seconds")) * time.Second,
@@ -133,6 +140,13 @@ func parseSettings(kv map[string]string) (Settings, error) {
 		BeaconMissMax:          num("beacon_miss_max"),
 		PageViewsPerMin:        num("pageviews_per_minute_max"),
 		MobileBanMinutes:       num("mobile_ban_minutes"),
+		BanEscalation:          num("ban_escalation"),
+		BanMax:                 time.Duration(num("ban_max_hours")) * time.Hour,
+		StrikeMemory:           time.Duration(num("strike_memory_days")) * 24 * time.Hour,
+		DenyContact:            str("deny_contact"),
+		AlertWebhook:           str("alert_webhook"),
+		AlertFailMin:           num("alert_fail_min"),
+		AlertBanMin:            num("alert_ban_min"),
 		ContinueMaxScore:       num("continue_max_score"),
 		GPUMinSources:          num("gpu_min_sources"),
 		VersionMinPasses:       num("version_check_min_passes"),
@@ -151,6 +165,9 @@ func parseSettings(kv map[string]string) (Settings, error) {
 	}
 	if st.TokenTTL <= 0 || st.Clearance <= 0 {
 		errs = append(errs, "token_ttl_seconds and clearance_hours must be > 0")
+	}
+	if w := st.AlertWebhook; w != "" && !strings.HasPrefix(w, "https://") && !strings.HasPrefix(w, "http://") {
+		errs = append(errs, "alert_webhook must be an http(s) URL")
 	}
 	if len(errs) > 0 {
 		return st, errors.New(strings.Join(errs, "; "))

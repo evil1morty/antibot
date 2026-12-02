@@ -23,6 +23,12 @@ type Event struct {
 	ASN     int       `json:"asn"`
 	Org     string    `json:"org"`
 	CC      string    `json:"cc"`
+	Ref     string    `json:"ref,omitempty"`
+}
+
+type EventFilter struct {
+	Action, IP, Ref string
+	Limit           int
 }
 
 var dropped atomic.Int64
@@ -89,8 +95,8 @@ func (s *Store) insertEvents(ctx context.Context, evs []Event) error {
 	}
 	defer tx.Rollback()
 	st, err := tx.PrepareContext(ctx, `INSERT INTO events
-		(ts, ip, method, host, path, action, score, reasons, ja4, h2, ua, observe, asn, org, cc)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+		(ts, ip, method, host, path, action, score, reasons, ja4, h2, ua, observe, asn, org, cc, ref)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
 	if err != nil {
 		return err
 	}
@@ -101,47 +107,27 @@ func (s *Store) insertEvents(ctx context.Context, evs []Event) error {
 			obs = 1
 		}
 		if _, err := st.ExecContext(ctx, e.TS.UTC().Format(time.RFC3339Nano), e.IP, e.Method, trunc(e.Host, 255),
-			trunc(e.Path, 1024), e.Action, e.Score, strings.Join(e.Reasons, ","), e.JA4, e.H2, trunc(e.UA, 512), obs, e.ASN, trunc(e.Org, 255), e.CC); err != nil {
+			trunc(e.Path, 1024), e.Action, e.Score, strings.Join(e.Reasons, ","), e.JA4, e.H2, trunc(e.UA, 512), obs, e.ASN, trunc(e.Org, 255), e.CC, e.Ref); err != nil {
 			return err
 		}
 	}
 	return tx.Commit()
 }
 
-func (s *Store) RecentEvents(ctx context.Context, action, ip string, limit int) ([]Event, error) {
-	q := "SELECT ts, ip, method, host, path, action, score, reasons, ja4, h2, ua, observe, asn, org, cc FROM events WHERE 1=1"
+func (s *Store) RecentEvents(ctx context.Context, f EventFilter) ([]Event, error) {
+	q := "SELECT " + eventCols + " FROM events WHERE 1=1"
 	var args []any
-	if action != "" {
-		q += " AND action = ?"
-		args = append(args, action)
+	for _, c := range [][2]string{{"action", f.Action}, {"ip", f.IP}, {"ref", f.Ref}} {
+		if c[1] != "" {
+			q += " AND " + c[0] + " = ?"
+			args = append(args, c[1])
+		}
 	}
-	if ip != "" {
-		q += " AND ip = ?"
-		args = append(args, ip)
-	}
-	q += " ORDER BY id DESC LIMIT ?"
-	args = append(args, limit)
-	rs, err := s.DB.QueryContext(ctx, q, args...)
+	rs, err := s.DB.QueryContext(ctx, q+" ORDER BY id DESC LIMIT ?", append(args, f.Limit)...)
 	if err != nil {
 		return nil, err
 	}
-	defer rs.Close()
-	var out []Event
-	for rs.Next() {
-		var e Event
-		var ts, reasons string
-		var obs int
-		if err := rs.Scan(&ts, &e.IP, &e.Method, &e.Host, &e.Path, &e.Action, &e.Score, &reasons, &e.JA4, &e.H2, &e.UA, &obs, &e.ASN, &e.Org, &e.CC); err != nil {
-			return nil, err
-		}
-		e.TS, _ = time.Parse(time.RFC3339Nano, ts)
-		if reasons != "" {
-			e.Reasons = strings.Split(reasons, ",")
-		}
-		e.Observe = obs == 1
-		out = append(out, e)
-	}
-	return out, rs.Err()
+	return scanEvents(rs)
 }
 
 func (s *Store) ActionCounts(ctx context.Context, since time.Time) (map[string]int, error) {

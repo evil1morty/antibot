@@ -31,7 +31,7 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	d := e.decide(r.Context(), r, rules, &f)
-	e.record(r, f, d, rules)
+	ref := e.record(r, f, d, rules)
 
 	if rules.Settings.Observe {
 		e.forward(w, r, rules, f, d)
@@ -41,12 +41,43 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case Admit:
 		e.forward(w, r, rules, f, d)
 	case Challenge:
+		e.probed(r, f, rules.Settings)
 		e.serveChallenge(w, r, rules, f, d.Score)
 	case RateLimit:
+		e.probed(r, f, rules.Settings)
 		w.Header().Set("Retry-After", "10")
-		http.Error(w, "Too many requests", http.StatusTooManyRequests)
+		e.blocked(w, r, rules, http.StatusTooManyRequests, ref)
 	default:
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		e.probed(r, f, rules.Settings)
+		e.blocked(w, r, rules, http.StatusForbidden, ref)
+	}
+}
+
+func (e *Engine) blocked(w http.ResponseWriter, r *http.Request, rules *store.Rules, code int, ref string) {
+	h := w.Header()
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Robots-Tag", "noindex")
+	h.Set("X-Content-Type-Options", "nosniff")
+	if !wantsHTML(r) {
+		h.Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(code)
+		io.WriteString(w, http.StatusText(code)+" (ref "+ref+")\n")
+		return
+	}
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+	w.WriteHeader(code)
+	if r.Method == http.MethodHead {
+		return
+	}
+	title := "Access denied"
+	if code == http.StatusTooManyRequests {
+		title = "Slow down"
+	}
+	s := rules.Settings
+	if err := challenge.RenderBlocked(w, challenge.BlockedData{Title: title, SiteName: s.SiteName, Ref: ref,
+		RateLimited: code == http.StatusTooManyRequests, Contact: s.DenyContact}); err != nil {
+		e.Log.Error("render block page", "err", err)
 	}
 }
 
@@ -99,8 +130,6 @@ func (e *Engine) forward(w http.ResponseWriter, r *http.Request, rules *store.Ru
 	sw := &statusWriter{ResponseWriter: w}
 	defer func() {
 		s := rules.Settings
-		// Only navigations and non-browser requests count against the client:
-		// a broken image or script is the site's bug, not the visitor's.
 		if d.clearID != "" && isPageView(r, sw.code, sw.Header().Get("Content-Type")) {
 			beaconMax := 0
 			if e.BeaconEnforce {
@@ -112,12 +141,8 @@ func (e *Engine) forward(w http.ResponseWriter, r *http.Request, rules *store.Ru
 				e.record(r, f, Decision{Action: "revoke", Reasons: []string{"revoked-" + why}}, rules)
 			}
 		}
-		dest := r.Header.Get("Sec-Fetch-Dest")
-		counts := dest == "" || dest == "document" || dest == "iframe" || dest == "empty"
-		if counts && s.BadStatus[sw.code] && e.beh.Hit(clientKey(f.ip), s.BadStatusWindow, s.BadStatusMax) {
-			e.Log.Info("behaviour ban", "ip", f.ip.String(), "reason", "bad-status-burst")
-			e.count("behavior-ban")
-			e.ban(f.ip, "behavior", "burst of "+strconv.Itoa(s.BadStatusMax)+" bad responses", s.BehaviorBan, s)
+		if s.BadStatus[sw.code] {
+			e.probed(r, f, s)
 		}
 	}()
 	w = sw

@@ -160,7 +160,7 @@ func parseRegexLines(_ Env, f Feed, body []byte) (Result, error) {
 			continue
 		}
 		// nginx-ultimate-bad-bot-blocker: case-insensitive, word-bounded.
-		res.Bots = append(res.Bots, Bot{ExtID: p, Name: strings.ReplaceAll(p, `\`, ""), Categories: []string{f.Category},
+		res.Bots = append(res.Bots, Bot{ExtID: p, Name: strings.ReplaceAll(strings.ReplaceAll(p, `\b`, ""), `\`, ""), Categories: []string{f.Category},
 			Patterns: []string{`(?i)\b(?:` + p + `)\b`}})
 	}
 	return res, sc.Err()

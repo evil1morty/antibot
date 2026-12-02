@@ -101,7 +101,6 @@ func (p *Penalty) Fail(key string) bool {
 	p.fails[key]++
 	if p.fails[key] >= p.max {
 		delete(p.fails, key)
-		p.until[key] = time.Now().Add(p.ban)
 		return true
 	}
 	return false
@@ -224,9 +223,81 @@ func (c *Counter) Sweep(win time.Duration) {
 	c.mu.Unlock()
 }
 
+func (p *Penalty) Clear() {
+	p.mu.Lock()
+	clear(p.until)
+	clear(p.fails)
+	p.mu.Unlock()
+}
+
 func (p *Penalty) Unban(key string) {
 	p.mu.Lock()
 	delete(p.until, key)
 	delete(p.fails, key)
 	p.mu.Unlock()
+}
+
+// Buckets are leaky buckets that count each distinct value once per fill,
+// like CrowdSec's "distinct" scenarios.
+type Buckets struct {
+	mu sync.Mutex
+	m  map[string]*leaky
+}
+
+type leaky struct {
+	level float64
+	at    time.Time
+	seen  map[string]struct{}
+}
+
+// Add reports true once, when the bucket overflows; it then starts empty.
+func (b *Buckets) Add(key, value string, capacity int, leak time.Duration) bool {
+	if capacity <= 0 || leak <= 0 {
+		return false
+	}
+	now := time.Now()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.m == nil {
+		b.m = map[string]*leaky{}
+	}
+	k := b.m[key]
+	if k == nil {
+		if len(b.m) >= maxKeys {
+			return false
+		}
+		k = &leaky{at: now, seen: map[string]struct{}{}}
+		b.m[key] = k
+	}
+	if k.level -= float64(now.Sub(k.at)) / float64(leak); k.level <= 0 {
+		k.level = 0
+		clear(k.seen)
+	}
+	k.at = now
+	if _, dup := k.seen[value]; dup {
+		return false
+	}
+	k.seen[value] = struct{}{}
+	if k.level++; k.level > float64(capacity) {
+		delete(b.m, key)
+		return true
+	}
+	return false
+}
+
+func (b *Buckets) Reset(key string) {
+	b.mu.Lock()
+	delete(b.m, key)
+	b.mu.Unlock()
+}
+
+func (b *Buckets) Sweep(leak time.Duration) {
+	now := time.Now()
+	b.mu.Lock()
+	for key, k := range b.m {
+		if leak <= 0 || float64(now.Sub(k.at))/float64(leak) >= k.level {
+			delete(b.m, key)
+		}
+	}
+	b.mu.Unlock()
 }

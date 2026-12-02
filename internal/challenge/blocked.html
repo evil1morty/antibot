@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{.Title}}</title>
+<style>
+:root { --bg:#fafaf9; --fg:#1c1917; --muted:#78716c; --line:#e7e5e4; --accent:#2563eb; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0c0a09; --fg:#f5f5f4; --muted:#a8a29e; --line:#292524; --accent:#60a5fa; } }
+html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+main { min-height:100%; display:grid; place-items:center; padding:16px; box-sizing:border-box; }
+.box { max-width:440px; text-align:center; }
+h1 { font-size:1.25rem; font-weight:600; margin:0 0 .5rem; }
+p { color:var(--muted); margin:.25rem 0; }
+.ref { margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--line); font-size:.875rem; }
+code { font:600 .9rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--fg); user-select:all; }
+a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main><div class="box">
+  <h1>{{.Title}}</h1>
+  {{if .RateLimited}}<p>You're sending requests faster than {{.SiteName}} allows. Wait a moment, then try again.</p>
+  {{else}}<p>This request to {{.SiteName}} was blocked because it looked automated.</p>{{end}}
+  <p class="ref">If you think this is a mistake, send the site owner this reference:<br><code>{{.Ref}}</code>
+  {{if .ContactHref}}<br><a href="{{.ContactHref}}">{{.Contact}}</a>{{else if .Contact}}<br>{{.Contact}}{{end}}</p>
+</div></main>
+</body>
+</html>

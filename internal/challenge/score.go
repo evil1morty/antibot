@@ -55,6 +55,8 @@ func Score(s Signals, headerUA string, u UAView, w Weights) (int, []string) {
 	}
 	hit(u.Mobile && s.MaxTouch == 0, "js-mobile-no-touch")
 	hit(u.Mobile && s.Scrollbar > 0, "js-mobile-scrollbar")
+	hit((u.OS == "iOS" || u.OS == "Android") && s.Arch == "x86", "js-mobile-x86")
+	hit(u.Mobile && s.FineHover == 1 && s.MaxTouch > 0, "js-mobile-fine-hover")
 	hit(noiseJudged && math.Abs(s.TextDelta) > 0.05, "js-text-metrics")
 	hit(s.H264 != nil && *s.H264 == "" && hasBrand(s.Brands, "Google Chrome"), "js-chrome-no-h264")
 	hit(len(s.Tampered) > 0, "js-tampered")

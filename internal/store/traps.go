@@ -24,6 +24,18 @@ func TrapHit(traps []Trap, path, rawURI, ua, referer string) (Trap, bool) {
 					return t, true
 				}
 			}
+		case "exact":
+			for _, p := range paths {
+				if strings.TrimSuffix(p, "/") == t.Pattern {
+					return t, true
+				}
+			}
+		case "segment":
+			for _, p := range paths {
+				if strings.Contains(p, t.Pattern) {
+					return t, true
+				}
+			}
 		case "contains":
 			if hay == nil {
 				hay = append(hay, decodeForms(rawURI)...)

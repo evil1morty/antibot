@@ -39,6 +39,8 @@ type Signals struct {
 	GLX         bool      `json:"glx"`
 	MaxTouch    int       `json:"mtp"`
 	Scrollbar   int       `json:"sbw"`
+	Arch        string    `json:"arch"` // x86 | arm | "" from the sign of a WebAssembly NaN
+	FineHover   int       `json:"hov"`  // a mouse-like primary pointer that can hover
 	Fonts       *Fonts    `json:"fonts"`
 	TextDelta   float64   `json:"tmd"` // 10*w("m") - w("mmmmmmmmmm"): 0 unless text metrics are noised
 	BuildID     string    `json:"bid"`

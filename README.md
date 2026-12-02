@@ -48,19 +48,19 @@ favour **never bothering a real visitor** over blocking everything.
     <td align="center" width="25%"><h2>3.45 M</h2>IP ranges from 173 lists</td>
     <td align="center" width="25%"><h2>1.1 M</h2>country ranges</td>
     <td align="center" width="25%"><h2>580 K</h2>ASN ranges</td>
-    <td align="center" width="25%"><h2>7,174</h2>known bots</td>
+    <td align="center" width="25%"><h2>7,178</h2>known bots</td>
   </tr>
   <tr>
     <td align="center"><h2>13,271</h2>known TLS and TCP fingerprints</td>
-    <td align="center"><h2>128</h2>scored signals</td>
-    <td align="center"><h2>74</h2>in-browser checks</td>
-    <td align="center"><h2>525</h2>trap paths</td>
+    <td align="center"><h2>130</h2>scored signals</td>
+    <td align="center"><h2>76</h2>in-browser checks</td>
+    <td align="center"><h2>778</h2>trap paths</td>
   </tr>
   <tr>
     <td align="center"><h2>5.1 M</h2>database rows in 33 tables</td>
-    <td align="center"><h2>216</h2>feed sources</td>
+    <td align="center"><h2>217</h2>feed sources</td>
     <td align="center"><h2>185 MB</h2>memory, everything loaded</td>
-    <td align="center"><h2>85</h2>tests, plus 5 fuzzers</td>
+    <td align="center"><h2>100</h2>tests, plus 5 fuzzers</td>
   </tr>
 </table>
 
@@ -120,9 +120,9 @@ flowchart LR
   <tr>
     <td valign="top">
       <h3>🧩 The invisible check</h3>
-      Proof-of-work in a Web Worker, a per-request probe the server can verify, and 74 checks
+      Proof-of-work in a Web Worker, a per-request probe the server can verify, and 76 checks
       scored on the server: automation (CDP, WebDriver, Playwright), patched browser APIs, and a
-      User-Agent that lies about its engine, OS, fonts or hardware.
+      User-Agent that lies about its engine, OS, fonts, hardware or CPU.
     </td>
     <td valign="top">
       <h3>🎨 Pixel truth</h3>
@@ -134,8 +134,8 @@ flowchart LR
     <td valign="top">
       <h3>🍪 After the check</h3>
       A clearance cookie bound to the browser's TLS stack and network. A beacon on every page
-      revokes cookies copied into scripts, reading-pace limits stop crawlers, and hidden honeypot
-      links and trap paths ban scanners.
+      revokes cookies copied into scripts, reading-pace limits stop crawlers, and honeypot links,
+      trap paths and a CrowdSec-style probe bucket ban scanners. Repeat offenders get longer bans.
     </td>
     <td valign="top">
       <h3>⚡ Serving</h3>
@@ -145,6 +145,20 @@ flowchart LR
     </td>
   </tr>
 </table>
+
+## 📈 Dashboard
+
+The admin port serves a live dashboard: decisions per hour, top reasons, clients, networks,
+paths and fingerprints, and the latest blocks with one-click "allow IP" and "allow browser".
+
+<p align="center">
+  <img src="docs/dashboard.png" alt="antibot dashboard" width="900">
+</p>
+
+Every block page and failed check shows a reference. When a real visitor sends you one,
+`POST /events/{ref}/allow` (or the button above) lets them in and lifts their ban.
+Set `alert_webhook` to get a Slack or Discord message when checks start failing in bulk,
+which usually means a browser update tripped a check.
 
 ## 🚀 Quick start
 
@@ -194,8 +208,8 @@ curl -X PUT --data enforce 127.0.0.1:9090/settings/mode  # enforce
 
 | Table | What it holds |
 |---|---|
-| `settings` | 47 settings: mode, thresholds, difficulty, clearance, rate limits, robots.txt, honeypot. Each has a note. |
-| `weights` | 128 signals. `0` turns one off; `soft` means it can challenge but never deny. |
+| `settings` | 54 settings: mode, thresholds, difficulty, clearance, rate limits, bans, alerts, robots.txt, honeypot. Each has a note. |
+| `weights` | 130 signals. `0` turns one off; `soft` means it can challenge but never deny. |
 | `ip_rules` | manual allow and deny by IP or CIDR, plus bans antibot saved |
 | `bot_policy`, `bot_overrides` | what to do per bot category (40 of them) or per bot |
 | `exempt_paths`, `trap_paths` | paths that skip the check, paths that ban |
@@ -205,7 +219,7 @@ curl -X PUT --data enforce 127.0.0.1:9090/settings/mode  # enforce
 
 The ones you will touch first: `mode`, `deny_at` (100), `clearance_hours` (24),
 `challenge_difficulty` (16), `rate_rps` and `rate_burst` (10 and 60), `honeypot_path`,
-`robots_txt` and `site_name`.
+`robots_txt`, `site_name`, `deny_contact` (shown on block pages) and `alert_webhook`.
 
 </details>
 
@@ -213,12 +227,16 @@ The ones you will touch first: `mode`, `deny_at` (100), `clearance_hours` (24),
 <summary><b>Admin API</b></summary>
 <br>
 
-Send `Authorization: Bearer <admin_token>` when a token is set.
+Send `Authorization: Bearer <admin_token>` when a token is set. Browsers get a login prompt
+(any user name, the token as password). Requests from other sites are refused.
 
 | Endpoint | |
 |---|---|
+| `GET /` | the dashboard (`?hours=168` for a week) |
 | `GET /stats` | counters and dataset sizes |
-| `GET /events?limit=&action=` | recent decisions and their reasons |
+| `GET /events?limit=&action=&ip=&ref=` | recent decisions and their reasons |
+| `POST /events/{ref}/allow` | `{"what":"ip"}` or `{"what":"fingerprint"}`: let a blocked visitor in |
+| `POST /bans/clear` | lift automatic bans, all or `{"source":"behavior"}` |
 | `GET /lookup?ip=&ua=` | how an IP and User-Agent would be judged |
 | `GET /settings`, `PUT /settings/{key}` | read and change settings |
 | `POST /ip-rules`, `POST /ip-rules/remove` | `{"cidr":"203.0.113.0/24","action":"deny"}` |
@@ -276,7 +294,7 @@ WantedBy=multi-user.target
 ## 🛠️ Development
 
 ```sh
-go test -race ./...                       # 85 tests, including end-to-end TLS and HTTP/2
+go test -race ./...                       # 100 tests, including end-to-end TLS and HTTP/2
 go test -fuzz FuzzSniffer ./internal/fp   # one of 5 fuzz targets
 ```
 

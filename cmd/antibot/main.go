@@ -98,6 +98,9 @@ func run(cfgPath string, log *slog.Logger) error {
 		return err
 	}
 	eng.Apply(st.Rules())
+	if err := eng.LoadStrikes(ctx); err != nil {
+		return err
+	}
 	data, err := dataset.Load(ctx, st.DB, st.Rules().Settings.BotCacheSize)
 	if err != nil {
 		return err
@@ -112,6 +115,7 @@ func run(cfgPath string, log *slog.Logger) error {
 	go st.RunEventWriter(ctx, onErr("events"))
 	go al.RunFlusher(ctx, 10*time.Second, onErr("observed"))
 	go rulesLoop(ctx, st, al, eng, log)
+	go eng.RunAlerts(ctx)
 	go runner.Run(ctx, 15*time.Minute, func() bool { return st.Rules().Settings.FeedsEnabled })
 
 	tlsCfg, httpHandler, err := tlsConfig(cfg)

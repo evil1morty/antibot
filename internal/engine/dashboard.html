@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>antibot</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --bg:#f6f6f4; --surface:#ffffff; --line:#e6e4df; --grid:#efede9;
+  --fg:#191919; --muted:#666666; --accent:#257de0;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg:#111111; --surface:#191919; --line:#2a2a2a; --grid:#232323;
+    --fg:#efefef; --muted:#9c9c9c; --accent:#338ced;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+  }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+.wrap { max-width:1200px; margin:0 auto; padding:20px 16px 48px; }
+header { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px; margin-bottom:16px; }
+h1 { font-size:20px; margin:0; letter-spacing:-.01em; }
+h2 { font-size:13px; font-weight:600; margin:0 0 10px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+.pill { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+.pill.on { color:var(--fg); border-color:var(--accent); }
+nav { margin-left:auto; display:flex; gap:6px; }
+nav a { color:var(--muted); text-decoration:none; padding:4px 10px; border-radius:6px; border:1px solid transparent; }
+nav a.cur { color:var(--fg); border-color:var(--line); background:var(--surface); }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
+.tile .n { font-size:26px; font-weight:650; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+.tile .l { color:var(--muted); font-size:12px; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0 0 8px; color:var(--muted); font-size:12px; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+.c1 { background:var(--s1); } .c2 { background:var(--s2); } .c3 { background:var(--s3); } .c4 { background:var(--s4); }
+svg { display:block; width:100%; height:auto; }
+svg text { fill:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; }
+.hit { fill:transparent; }
+.hit:hover { fill:var(--grid); }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:12px; margin-top:12px; }
+table { width:100%; border-collapse:collapse; }
+td, th { padding:5px 6px; border-top:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-weight:500; font-size:12px; border-top:0; }
+td.n { text-align:right; font-variant-numeric:tabular-nums; width:1%; white-space:nowrap; }
+.k { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; word-break:break-all; }
+.sub { color:var(--muted); font-size:12px; }
+.bar { height:3px; background:var(--accent); border-radius:2px; opacity:.55; margin-top:3px; }
+.recent td { font-size:13px; }
+.act { white-space:nowrap; }
+button { font:inherit; font-size:12px; padding:2px 8px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; }
+button:hover { border-color:var(--accent); }
+.empty { color:var(--muted); padding:8px 0; }
+.scroll { overflow-x:auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>antibot</h1>
+  <span class="pill {{if not .Observe}}on{{end}}">{{if .Observe}}observe mode{{else}}enforcing{{end}}</span>
+  <span class="sub">last {{.Hours}} hours · updated {{.Now}} UTC</span>
+  <nav><a href="?hours=24" {{if eq .Hours 24}}class="cur"{{end}}>24 h</a><a href="?hours=168" {{if eq .Hours 168}}class="cur"{{end}}>7 days</a></nav>
+</header>
+
+<div class="tiles">
+  {{range .Tiles}}<div class="card tile"><div class="n">{{.N}}</div><div class="l">{{.Label}}</div></div>{{end}}
+</div>
+
+<div class="card">
+  <h2>Decisions per hour</h2>
+  <div class="legend">{{range .Series}}<span><i class="{{.Class}}"></i>{{.Label}}</span>{{end}}</div>
+  {{with .Chart}}
+  <svg viewBox="0 0 {{.W}} {{.H}}" role="img" aria-label="Decisions per hour">
+    {{range .Ticks}}<line x1="{{$.Chart.Left}}" x2="{{$.Chart.W}}" y1="{{.Y}}" y2="{{.Y}}" stroke="var(--grid)"/><text x="{{$.Chart.LabelX}}" y="{{.TextY}}" text-anchor="end">{{.Label}}</text>{{end}}
+    {{range .Bars}}<g><title>{{.Title}}</title><rect class="hit" x="{{.SlotX}}" y="0" width="{{.SlotW}}" height="{{$.Chart.Base}}"/>{{range .Segs}}<path d="{{.D}}" fill="var({{.Var}})" pointer-events="none"/>{{end}}</g>{{end}}
+    <line x1="{{.Left}}" x2="{{.W}}" y1="{{.Base}}" y2="{{.Base}}" stroke="var(--line)"/>
+    {{range .XLabels}}<text x="{{.X}}" y="{{$.Chart.LabelY}}" text-anchor="middle">{{.Label}}</text>{{end}}
+  </svg>
+  {{end}}
+</div>
+
+<div class="grid">
+  {{range .Tables}}
+  <div class="card">
+    <h2>{{.Title}}</h2>
+    {{if .Rows}}<table>{{range .Rows}}<tr><td><div class="k">{{.Key}}</div>{{if .Label}}<div class="sub">{{.Label}}</div>{{end}}<div class="bar" style="width:{{.Pct}}%"></div></td><td class="n">{{.N}}</td></tr>{{end}}</table>
+    {{else}}<div class="empty">Nothing yet.</div>{{end}}
+  </div>
+  {{end}}
+</div>
+
+<div class="card" style="margin-top:12px">
+  <h2>Latest blocks and checks</h2>
+  {{if .Recent}}<div class="scroll"><table class="recent">
+    <tr><th>Time (UTC)</th><th>Action</th><th>Client</th><th>Path</th><th>Reasons</th><th>Ref</th><th></th></tr>
+    {{range .Recent}}<tr>
+      <td class="act">{{.TS.UTC.Format "Jan 02 15:04:05"}}</td>
+      <td class="act">{{.Action}}{{if .Observe}} <span class="sub">(observe)</span>{{end}}</td>
+      <td><div class="k">{{.IP}}</div><div class="sub">{{.CC}} {{.Org}}</div></td>
+      <td class="k">{{.Path}}</td>
+      <td class="sub">{{range $i, $r := .Reasons}}{{if $i}}, {{end}}{{$r}}{{end}}</td>
+      <td class="k">{{.Ref}}</td>
+      <td class="act">{{if .Ref}}<button data-ref="{{.Ref}}" data-what="ip">allow IP</button>{{if .JA4}} <button data-ref="{{.Ref}}" data-what="fingerprint">allow browser</button>{{end}}{{end}}</td>
+    </tr>{{end}}
+  </table></div>
+  {{else}}<div class="empty">Nothing yet.</div>{{end}}
+</div>
+</div>
+<script>
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-ref]");
+  if (!b) return;
+  b.disabled = true;
+  fetch("events/" + b.dataset.ref + "/allow", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ what: b.dataset.what }) })
+    .then(function (r) { return r.json().then(function (j) { b.textContent = r.ok ? "allowed" : (j.error || "failed"); }); })
+    .catch(function () { b.textContent = "failed"; });
+});
+</script>
+</body>
+</html>

@@ -127,6 +127,32 @@ var safeExt = map[string]bool{".js": true, ".mjs": true, ".css": true, ".json": 
 	".mp4": true, ".webm": true, ".mp3": true, ".map": true, ".webmanifest": true, ".md": true,
 	".exe": true, ".dll": true, ".bat": true, ".msi": true, ".dmg": true, ".apk": true}
 
+var genericSegment = map[string]bool{"login": true, "logon": true, "new": true, "admin": true, "portal": true, "start": true, "auth": true, "ui": true, "shares": true}
+
+// Only "equals" entries, minus short or generic ones (/mlb, /users/new,
+// /app/login) that a real site may serve. "contains" entries are too broad.
+func parseTechProbing(_ Env, f Feed, body []byte) (Result, error) {
+	var res Result
+	sc := bufio.NewScanner(bytes.NewReader(body))
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if !strings.HasPrefix(line, "{") {
+			continue
+		}
+		var e struct{ Pattern, Type string }
+		if json.Unmarshal([]byte(line), &e) != nil || e.Type != "equals" || !strings.HasPrefix(e.Pattern, "/") {
+			continue
+		}
+		p := strings.ToLower(strings.TrimSuffix(e.Pattern, "/"))
+		segs := strings.Split(strings.Trim(p, "/"), "/")
+		if len(p) < 6 || (len(segs) <= 2 && genericSegment[segs[len(segs)-1]]) {
+			continue
+		}
+		res.Traps = append(res.Traps, Trap{Pattern: p, Match: "exact"})
+	}
+	return res, sc.Err()
+}
+
 func parseTrapLines(_ Env, f Feed, body []byte) (Result, error) {
 	var res Result
 	seen := map[string]bool{}

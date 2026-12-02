@@ -12,6 +12,10 @@
   (native name, descriptor shape, illegal invocation, Proxy cycle).
   Copyright (c) 2021 abrahamjuliot, MIT License,
   https://github.com/abrahamjuliot/creepjs.
+- **CrowdSec** ideas, MIT License, https://github.com/crowdsecurity:
+  the CPU-architecture probe (sign of a WebAssembly NaN) in
+  `internal/challenge/page.js`, distinct-value leaky buckets in
+  `internal/ratelimit`, and the trap and bad-bot lists fetched as feeds.
 
 ## Data
 

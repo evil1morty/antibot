@@ -4,9 +4,9 @@
   var diff = parseInt(document.querySelector('meta[name="ab-diff"]').content, 10) || 0;
   var msg = document.getElementById("msg");
 
-  function fail(t) {
+  function fail(t, ref) {
     document.getElementById("box").className = "box err";
-    msg.textContent = t;
+    msg.textContent = t + (ref ? "\nReference: " + ref : "");
   }
 
   // Software rasterisers (SwiftShader, llvmpipe) draw this scene identically everywhere,
@@ -142,6 +142,23 @@
       return 10 * c.measureText("m").width - c.measureText("mmmmmmmmmm").width;
     } catch (e) { return 0; }
   }
+
+  // x86 FPUs return a negative default NaN for 0/0, ARM a positive one, so
+  // an iOS or Android UA on an x86 CPU is an emulator or a desktop.
+  // @see https://github.com/crowdsecurity/sec-lists/blob/master/web/custom-bot-detections/cpu-arch-v1.js
+  function cpuArch() {
+    try {
+      var b = atob("AGFzbQEAAAABBAFgAAADAgEABQMBAAEHDQIDbWVtAgADcnVuAAAKFAESAEEAQwAAAABDAAAAAJU4AgAL");
+      var u = new Uint8Array(b.length);
+      for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      var inst = new WebAssembly.Instance(new WebAssembly.Module(u), {});
+      inst.exports.run();
+      var hi = new Uint8Array(inst.exports.mem.buffer, 0, 4)[3];
+      return hi === 0xff ? "x86" : hi === 0x7f ? "arm" : "";
+    } catch (e) { return ""; }
+  }
+
+  function media(q) { try { return matchMedia(q).matches ? 1 : 0; } catch (e) { return 0; } }
 
   function scrollbarWidth() {
     try {
@@ -403,6 +420,8 @@
       glx: glExt,
       mtp: n.maxTouchPoints || 0,
       sbw: scrollbarWidth(),
+      arch: cpuArch(),
+      hov: media("(any-hover: hover)") && media("(pointer: fine)"),
       fonts: fontBits(),
       tmd: textDelta(),
       bid: typeof n.buildID === "string" ? n.buildID : "",
@@ -464,7 +483,7 @@
           headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: tok2, c: pow.counter, s: s, p: "" }) });
       }).then(function (resp) { return resp.json(); }).then(function (j) {
         if (j && j.ok) { location.replace(j.return || "/"); return; }
-        fail("We couldn't verify your browser. If this keeps happening, try another browser or disable automation extensions.");
+        fail("We couldn't verify your browser. If this keeps happening, try another browser or disable automation extensions.", j && j.ref);
       }).catch(function () { fail("Verification failed to run. Please reload the page."); });
     });
   }
@@ -493,7 +512,7 @@
     if (r.j && r.j.ok) { location.replace(r.j.return || "/"); return; }
     if (r.j && r.j.button) { offerContinue(r.j.button); return; }
     if (r.status === 403 && r.j && r.j.retry) { location.reload(); return; }
-    fail("We couldn't verify your browser. If this keeps happening, try another browser or disable automation extensions.");
+    fail("We couldn't verify your browser. If this keeps happening, try another browser or disable automation extensions.", r.j && r.j.ref);
   }).catch(function () {
     fail("Verification failed to run. Please reload the page.");
   });

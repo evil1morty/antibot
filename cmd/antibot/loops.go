@@ -75,6 +75,9 @@ func rulesLoop(ctx context.Context, st *store.Store, al *allowlist.Store, eng *e
 			} else if n > 0 {
 				log.Info("stale observed tuples pruned", "count", n)
 			}
+			if _, err := st.PruneStrikes(ctx, time.Now().Add(-st.Rules().Settings.StrikeMemory)); err != nil {
+				log.Error("prune strikes", "err", err)
+			}
 			if n, err := st.PruneIPRules(ctx); err != nil {
 				log.Error("prune ip_rules", "err", err)
 			} else if n > 0 {

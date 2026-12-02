@@ -66,7 +66,8 @@ func (e *Engine) AdminHandler(token string) http.Handler {
 		if limit <= 0 || limit > 1000 {
 			limit = 100
 		}
-		evs, err := e.Store.RecentEvents(r.Context(), r.URL.Query().Get("action"), r.URL.Query().Get("ip"), limit)
+		q := r.URL.Query()
+		evs, err := e.Store.RecentEvents(r.Context(), store.EventFilter{Action: q.Get("action"), IP: q.Get("ip"), Ref: q.Get("ref"), Limit: limit})
 		if err != nil {
 			fail(w, 500, err)
 			return
@@ -217,13 +218,85 @@ func (e *Engine) AdminHandler(token string) http.Handler {
 			return
 		}
 		if ip, err := netip.ParseAddr(x.CIDR); err == nil {
-			e.pen.Load().Unban(clientKey(ip))
+			e.unban(r.Context(), clientKey(ip))
 		} else if p, err := netip.ParsePrefix(x.CIDR); err == nil {
-			e.pen.Load().Unban(clientKey(p.Addr()))
+			e.unban(r.Context(), clientKey(p.Addr()), x.CIDR)
 		}
 		e.reloadNow(r.Context())
 		j(w, 200, map[string]bool{"ok": true})
 	})
+	mux.HandleFunc("POST /events/{ref}/allow", func(w http.ResponseWriter, r *http.Request) {
+		var x struct {
+			What  string  `json:"what"`
+			Hours float64 `json:"hours"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&x); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		evs, err := e.Store.RecentEvents(r.Context(), store.EventFilter{Ref: r.PathValue("ref"), Limit: 1})
+		if err != nil || len(evs) == 0 {
+			fail(w, 404, errors.New("no event with that reference"))
+			return
+		}
+		ev := evs[0]
+		ip, err := netip.ParseAddr(ev.IP)
+		if err != nil {
+			fail(w, 500, err)
+			return
+		}
+		switch x.What {
+		case "ip":
+			key := clientKey(ip)
+			if _, err := e.Store.DB.ExecContext(r.Context(), `INSERT INTO ip_rules (cidr, action, note, expires, source)
+				VALUES (?, 'allow', ?, ?, 'manual') ON CONFLICT (cidr) DO UPDATE SET action = 'allow', note = excluded.note,
+				expires = excluded.expires, source = 'manual'`, key, "allowed from event "+ev.Ref, expiry(x.Hours)); err != nil {
+				fail(w, 500, err)
+				return
+			}
+			e.unban(r.Context(), key)
+		case "fingerprint":
+			if ev.JA4 == "" {
+				fail(w, 400, errors.New("event has no TLS fingerprint"))
+				return
+			}
+			_ = e.Allow.Flush(r.Context())
+			if err := e.Allow.Promote(r.Context(), ev.JA4, ev.H2, "allowed from event "+ev.Ref); err != nil {
+				if errors.Is(err, sql.ErrNoRows) {
+					fail(w, 404, errors.New("browser not seen passing traffic yet (or already listed); allow the IP instead"))
+					return
+				}
+				fail(w, 500, err)
+				return
+			}
+		default:
+			fail(w, 400, errors.New(`what must be "ip" or "fingerprint"`))
+			return
+		}
+		e.reloadNow(r.Context())
+		j(w, 200, map[string]any{"ok": true, "ip": ev.IP, "ja4": ev.JA4})
+	})
+	mux.HandleFunc("POST /bans/clear", func(w http.ResponseWriter, r *http.Request) {
+		var x struct {
+			Source string `json:"source"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&x); err != nil && !errors.Is(err, io.EOF) {
+			fail(w, 400, err)
+			return
+		}
+		keys, err := e.Store.LiftBans(r.Context(), x.Source)
+		if err != nil {
+			fail(w, 500, err)
+			return
+		}
+		e.unban(r.Context(), keys...)
+		if x.Source == "" {
+			e.pen.Load().Clear() // also the short, never-saved bans
+		}
+		e.reloadNow(r.Context())
+		j(w, 200, map[string]any{"ok": true, "lifted": len(keys)})
+	})
+	mux.HandleFunc("GET /{$}", e.serveDashboard)
 	mux.HandleFunc("GET /lookup", func(w http.ResponseWriter, r *http.Request) {
 		ip, err := netip.ParseAddr(r.URL.Query().Get("ip"))
 		if err != nil {
@@ -264,17 +337,36 @@ func (e *Engine) AdminHandler(token string) http.Handler {
 		j(w, 200, map[string]any{"ok": true, "loaded": rules.Loaded})
 	})
 
-	if token == "" {
-		return mux
-	}
-	want := []byte("Bearer " + token)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), want) != 1 {
+		if token != "" && !adminAuthorized(r, token) {
+			w.Header().Set("WWW-Authenticate", `Basic realm="antibot", charset="UTF-8"`)
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
+		// A page on another site must not drive the admin API through the
+		// operator's browser (it may hold Basic credentials, or the API may
+		// be open on localhost).
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			if sfs := r.Header.Get("Sec-Fetch-Site"); sfs == "cross-site" || sfs == "same-site" {
+				http.Error(w, "cross-site request refused", http.StatusForbidden)
+				return
+			}
+			if o := r.Header.Get("Origin"); o != "" && o != "http://"+r.Host && o != "https://"+r.Host {
+				http.Error(w, "cross-origin request refused", http.StatusForbidden)
+				return
+			}
+		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+// Bearer for scripts; Basic (any user name) so a browser can open the dashboard.
+func adminAuthorized(r *http.Request, token string) bool {
+	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) == 1 {
+		return true
+	}
+	_, pass, ok := r.BasicAuth()
+	return ok && subtle.ConstantTimeCompare([]byte(pass), []byte(token)) == 1
 }
 
 func expiry(hours float64) any {

@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"fmt"
 	"log/slog"
+	"math/rand/v2"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -59,6 +61,8 @@ type Engine struct {
 	BeaconEnforce bool
 	pen           atomic.Pointer[ratelimit.Penalty]
 	beh           ratelimit.Counter
+	probe         ratelimit.Buckets
+	strikes       strikes
 	rot           rotation
 
 	counts sync.Map
@@ -105,7 +109,9 @@ func (e *Engine) Sweep() {
 	e.Iss.Sweep()
 	e.sess.sweep(time.Now(), 24*time.Hour)
 	if r := e.Store.Rules(); r != nil {
-		e.beh.Sweep(r.Settings.BadStatusWindow)
+		e.beh.Sweep(10 * time.Minute)
+		e.probe.Sweep(r.Settings.ProbeLeak)
+		e.strikes.sweep(time.Now(), r.Settings.StrikeMemory)
 		e.rot.sweep(r.Settings.UARotationWindow)
 	}
 }
@@ -124,11 +130,12 @@ func (e *Engine) Counts() map[string]int64 {
 	return out
 }
 
-func (e *Engine) record(r *http.Request, f facts, d Decision, rules *store.Rules) {
+func (e *Engine) record(r *http.Request, f facts, d Decision, rules *store.Rules) string {
 	e.count(d.Action)
 	if d.Action == Admit && !rules.Settings.LogAdmits {
-		return
+		return ""
 	}
+	ref := fmt.Sprintf("%012x", rand.Uint64()>>16)
 	ja4Full := ""
 	if f.tls != nil {
 		ja4Full = f.tls.JA4.Full
@@ -136,11 +143,12 @@ func (e *Engine) record(r *http.Request, f facts, d Decision, rules *store.Rules
 	ev := store.Event{
 		TS: time.Now(), IP: f.ip.String(), Method: r.Method, Host: r.Host, Path: r.URL.Path,
 		Action: d.Action, Score: d.Score, Reasons: d.Reasons, JA4: ja4Full, H2: f.h2, UA: f.uaRaw,
-		Observe: rules.Settings.Observe, ASN: f.asn.ASN, Org: f.asn.Org, CC: f.cc,
+		Observe: rules.Settings.Observe, ASN: f.asn.ASN, Org: f.asn.Org, CC: f.cc, Ref: ref,
 	}
 	e.Store.LogEvent(ev)
 	e.Log.Info("decision", "action", d.Action, "score", d.Score, "reasons", d.Reasons, "ip", ev.IP, "asn", ev.ASN,
-		"method", r.Method, "path", r.URL.Path, "ja4", ja4Full, "ja3", ja3Of(f), "ja4_r", ja4rOf(f), "tcp", f.tcp, "h2", f.h2, "ua", f.uaRaw, "observe", ev.Observe)
+		"method", r.Method, "path", r.URL.Path, "ja4", ja4Full, "ja3", ja3Of(f), "ja4_r", ja4rOf(f), "tcp", f.tcp, "h2", f.h2, "ua", f.uaRaw, "observe", ev.Observe, "ref", ref)
+	return ref
 }
 
 func (e *Engine) PenaltyCount() int {

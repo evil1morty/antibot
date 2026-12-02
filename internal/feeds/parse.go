@@ -93,6 +93,7 @@ var parsers = map[string]parser{
 	"literal-lines":       parseLiteralLines,
 	"ipverse-bots":        parseIpverseBots,
 	"trap-lines":          parseTrapLines,
+	"crowdsec-tech":       parseTechProbing,
 
 	"foxio-ja4":        parseFoxIO,
 	"curl-impersonate": parseCurlImpersonate,

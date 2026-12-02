@@ -80,6 +80,7 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 	}
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(10 * time.Second))
 	key := clientKey(f.ip)
+	e.probe.Reset(key)
 	pen := e.pen.Load()
 	if rules.IPDeny.Contains(f.ip) || pen.Banned(key) {
 		writeJSON(http.StatusForbidden, map[string]any{"ok": false})
@@ -152,8 +153,7 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 	case res.Fatal != "":
 		failed()
 		d.Action, d.Reasons = Fail, append(d.Reasons, res.Fatal)
-		e.record(r, f, d, rules)
-		writeJSON(http.StatusForbidden, map[string]any{"ok": false})
+		writeJSON(http.StatusForbidden, map[string]any{"ok": false, "ref": e.record(r, f, d, rules)})
 		return
 	case !res.OK && !hardReason(res.Reasons, rules) && res.Score < rules.Settings.ContinueMaxScore && !res.Button:
 		// Soft signals only (privacy tools, odd setups): offer a Continue
@@ -168,8 +168,7 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 	case !res.OK:
 		failed()
 		d.Action = Fail
-		e.record(r, f, d, rules)
-		writeJSON(http.StatusForbidden, map[string]any{"ok": false})
+		writeJSON(http.StatusForbidden, map[string]any{"ok": false, "ref": e.record(r, f, d, rules)})
 		return
 	}
 

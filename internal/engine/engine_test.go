@@ -319,7 +319,7 @@ func TestObserveModeAdmitsButLogs(t *testing.T) {
 	}
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
-		evs, err := h.st.RecentEvents(context.Background(), "deny", "", 10)
+		evs, err := h.st.RecentEvents(context.Background(), store.EventFilter{Action: "deny", Limit: 10})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -391,13 +391,19 @@ func TestTrapBansAndPersists(t *testing.T) {
 func TestBehaviourBan(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
-	h.st.SetSetting(ctx, "bad_status_max", "3")
+	h.st.SetSetting(ctx, "probe_max", "3")
 	h.st.DB.Exec(`INSERT INTO ip_rules (cidr, action) VALUES ('127.0.0.1','allow')`) // admit everything...
 	h.st.Reload(ctx)
 	h.eng.Next = http.NotFoundHandler() // ...into 404s
 	c := h.client(true)
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 10; i++ {
 		do(t, c, browserReq("GET", h.url+"/missing", ""))
+	}
+	if h.eng.PenaltyCount() != 0 {
+		t.Fatal("reloading one missing page must not ban")
+	}
+	for i := 0; i < 3; i++ {
+		do(t, c, browserReq("GET", h.url+fmt.Sprint("/missing", i), ""))
 	}
 	if h.eng.PenaltyCount() != 1 {
 		t.Fatalf("expected behaviour ban, penalty box = %d", h.eng.PenaltyCount())
@@ -486,7 +492,7 @@ func (h *harness) lastReasons(n int) [][]string {
 	h.t.Helper()
 	deadline := time.Now().Add(3 * time.Second)
 	for {
-		evs, err := h.st.RecentEvents(context.Background(), "", "", n)
+		evs, err := h.st.RecentEvents(context.Background(), store.EventFilter{Limit: n})
 		if err != nil {
 			h.t.Fatal(err)
 		}
@@ -540,7 +546,7 @@ func TestUAVersionMismatch(t *testing.T) {
 	h := newHarness(t)
 	do(t, h.client(true), browserReq("GET", h.url+"/", "")) // learn our JA4 from the log
 	h.lastReasons(1)                                        // waits for the async event flush
-	evs, _ := h.st.RecentEvents(context.Background(), "", "", 1)
+	evs, _ := h.st.RecentEvents(context.Background(), store.EventFilter{Limit: 1})
 	if len(evs) == 0 {
 		t.Fatal("no event")
 	}
@@ -568,7 +574,7 @@ func TestUAVersionStaleTLS(t *testing.T) {
 	h := newHarness(t)
 	do(t, h.client(true), browserReq("GET", h.url+"/", ""))
 	h.lastReasons(1)
-	evs, _ := h.st.RecentEvents(context.Background(), "", "", 1)
+	evs, _ := h.st.RecentEvents(context.Background(), store.EventFilter{Limit: 1})
 	ja4 := evs[0].JA4
 	// Our JA4 is an older Firefox stack (100-118), replaced at 119: a UA
 	// claiming Firefox 140 on it is stale.

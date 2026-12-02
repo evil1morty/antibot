@@ -83,6 +83,11 @@ func (v *evaluation) gate() bool {
 		e.ban(f.ip, "honeypot", hp, s.TrapBan, s)
 		return v.end(Deny, "")
 	}
+	if s.TrapsEnabled && r.ProtoMajor == 1 && (r.Method == http.MethodConnect || strings.HasPrefix(r.RequestURI, "http://") || strings.HasPrefix(r.RequestURI, "https://")) {
+		v.add("open-proxy-probe") // browsers send these only to a configured proxy
+		e.ban(f.ip, "trap", "open proxy probe", s.TrapBan, s)
+		return v.end(Deny, "")
+	}
 	if s.TrapsEnabled {
 		if t, hit := store.TrapHit(v.rules.Traps, r.URL.Path, r.RequestURI, f.uaRaw, r.Referer()); hit {
 			v.add("trap")
@@ -90,6 +95,11 @@ func (v *evaluation) gate() bool {
 			// visitors hit the trap: deny without banning them.
 			if sfs := r.Header.Get("Sec-Fetch-Site"); sfs == "cross-site" || sfs == "same-site" {
 				return v.end(Deny, "trap-cross-site-no-ban")
+			}
+			// Payload patterns also show up in honest search queries and
+			// referrers; scanners send dozens, so ban on the second.
+			if t.Match == "contains" && !e.beh.Hit("payload|"+clientKey(f.ip), 10*time.Minute, 2) {
+				return v.end(Deny, "trap-payload-first")
 			}
 			e.ban(f.ip, "trap", t.Match+":"+t.Pattern, s.TrapBan, s)
 			return v.end(Deny, "")

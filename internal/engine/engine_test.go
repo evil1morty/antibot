@@ -54,7 +54,7 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	// No network in tests (feeds are never run); fast PoW; enforce.
+
 	for k, v := range map[string]string{"mode": "enforce", "challenge_difficulty": "8", "min_solve_ms": "0"} {
 		if err := st.SetSetting(ctx, k, v); err != nil {
 			t.Fatal(err)
@@ -231,12 +231,10 @@ func TestChallengeFlowAndLearning(t *testing.T) {
 		t.Fatalf("verify: %d %v", code, out)
 	}
 
-	// Replay of a used token is refused.
 	if code, _ := h.verify(c, tok, cleanSignals()); code != 403 {
 		t.Fatalf("replay accepted: %d", code)
 	}
 
-	// Cookie admits; spoofed fingerprint headers never reach the backend.
 	r := browserReq("GET", h.url+"/portfolio", "")
 	r.Header.Set("X-Antibot-Ja4", "spoofed")
 	r.Header.Set("X-Ja4-Fingerprint", "spoofed")
@@ -255,12 +253,10 @@ func TestChallengeFlowAndLearning(t *testing.T) {
 		t.Fatalf("h2 fingerprint not captured: %q", got.Get("X-Antibot-H2"))
 	}
 
-	// The tuple was learned: a fresh client with the same stack is admitted
-	// on fingerprint alone, without a cookie.
 	if n := len(h.al.Entries()); n != 1 {
 		t.Fatalf("allowlist size %d, want 1", n)
 	}
-	// Default (admit_on_fingerprint=0): still challenged without a cookie.
+
 	resp, _ = do(t, h.client(true), browserReq("GET", h.url+"/", ""))
 	if resp.StatusCode != 403 {
 		t.Fatalf("admit_on_fingerprint=0 must challenge a cookieless client: %d", resp.StatusCode)
@@ -288,7 +284,7 @@ func TestBadSignalsFail(t *testing.T) {
 	if code, _ := h.verify(c, h.getChallenge(c), sig); code != 403 {
 		t.Fatal("worker UA mismatch passed")
 	}
-	// Perfect signals and proof-of-work, but the page's probe never ran.
+
 	tok := h.getChallenge(c)
 	b, _ := json.Marshal(challenge.Submission{Token: tok, Counter: solve(t, tok), Signals: cleanSignals()})
 	if resp, _ := do(t, c, browserReq("POST", h.url+"/.antibot/verify", string(b))); resp.StatusCode != 403 {
@@ -374,7 +370,7 @@ func TestTrapBansAndPersists(t *testing.T) {
 	if resp, _ := do(t, c, browserReq("GET", h.url+"/wp-login.php", "")); resp.StatusCode != 403 {
 		t.Fatalf("trap not denied: %d", resp.StatusCode)
 	}
-	// Banned now (penalty box), and persisted to ip_rules.
+
 	if resp, _ := do(t, c, browserReq("GET", h.url+"/", "")); resp.StatusCode != 403 {
 		t.Fatal("trap hit did not ban the IP")
 	}
@@ -453,14 +449,14 @@ func TestBotCatalogueAndOverrides(t *testing.T) {
 	if c := get("python-requests/2.31 facebookexternalhit/1.1"); c == 200 {
 		t.Errorf("spoofed facebookexternalhit admitted")
 	}
-	// Unverifiable bots share one global budget.
+
 	h.st.SetSetting(ctx, "unverified_bot_rpm", "2")
 	h.st.Reload(ctx)
 	codes := []int{get("PreviewBot/1.0"), get("PreviewBot/1.0"), get("PreviewBot/1.0")}
 	if codes[0] != 200 || codes[1] != 200 || codes[2] == 200 {
 		t.Errorf("budget of 2/min: %v", codes)
 	}
-	// A UA-only bot claim can't be verified: no writes.
+
 	r, _ := http.NewRequest("POST", h.url+"/contact", strings.NewReader("x=1"))
 	r.Header.Set("User-Agent", "Mozilla/5.0 (compatible; PreviewBot/1.0)")
 	if resp, _ := do(t, h.client(true), r); resp.StatusCode == 200 {
@@ -486,7 +482,6 @@ func TestObserveModeNoBans(t *testing.T) {
 	}
 }
 
-// lastReasons waits for the newest logged event and returns its reasons.
 func (h *harness) lastReasons(n int) [][]string {
 	h.t.Helper()
 	deadline := time.Now().Add(3 * time.Second)
@@ -517,8 +512,7 @@ func has(rs []string, code string) bool {
 
 func TestUARotation(t *testing.T) {
 	h := newHarness(t)
-	// Five Firefox identities (different OS) from one client stack (same IP,
-	// JA4, HTTP/2): a rotating scraper. Version-only changes don't count.
+	// Five Firefox identities (different OS) from one client stack: a rotating scraper.
 	for _, osPart := range []string{"Windows NT 10.0; Win64; x64", "Macintosh; Intel Mac OS X 10.15", "X11; Linux x86_64", "Android 14; Mobile", "X11; CrOS x86_64 14541.0.0"} {
 		r := browserReq("GET", h.url+"/", "")
 		r.Header.Set("User-Agent", "Mozilla/5.0 ("+osPart+"; rv:140.0) Gecko/20100101 Firefox/140.0")
@@ -533,7 +527,7 @@ func TestUARotation(t *testing.T) {
 	if !has(rs[5], "ua-rotation") || has(rs[6], "ua-rotation") {
 		t.Fatalf("5th identity should trip ua-rotation (max 4), 4th should not: %v", rs[5:])
 	}
-	// Same stack now claims Chrome: two engines from one TLS stack.
+
 	r := browserReq("GET", h.url+"/", "")
 	r.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36")
 	do(t, h.client(true), r)
@@ -668,8 +662,6 @@ func htmlBackend(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, "<p>page</p>")
 }
 
-// A clearance cookie copied into an HTTP client never runs the beacon and is
-// revoked after beacon_miss_max page views.
 func TestBeaconRevokesCopiedCookie(t *testing.T) {
 	h := newHarness(t)
 	h.eng.BeaconEnforce = true
@@ -691,7 +683,7 @@ func TestBeaconRevokesCopiedCookie(t *testing.T) {
 	if fmt.Sprint(codes) != "[200 200 200 200 200 403]" {
 		t.Fatalf("no-beacon views: %v (want 5 served, then re-challenged)", codes)
 	}
-	// Subresources and fetches never count.
+
 	c2 := clearedClient(t, h)
 	for i := 0; i < 10; i++ {
 		r := browserReq("GET", h.url+"/img.png", "")
@@ -730,7 +722,7 @@ func TestHoneypot(t *testing.T) {
 	if !strings.Contains(robots, "Disallow: /archive/full-index/") {
 		t.Fatalf("robots.txt: %q", robots)
 	}
-	// A prefetch is not a crawler following the link.
+
 	r := browserReq("GET", h.url+"/archive/full-index/", "")
 	r.Header.Set("Sec-Purpose", "prefetch")
 	do(t, c, r)
@@ -743,8 +735,6 @@ func TestHoneypot(t *testing.T) {
 	}
 }
 
-// A soft-only failure gets a Continue round that passes with a short
-// clearance; hard tells never get the button.
 func TestGrayZoneContinue(t *testing.T) {
 	h := newHarness(t)
 	c := h.client(true)
@@ -772,7 +762,7 @@ func TestGrayZoneContinue(t *testing.T) {
 	if h.eng.PenaltyCount() != 0 {
 		t.Fatal("gray zone counted as a failure")
 	}
-	// Hard tell: no button.
+
 	sig = cleanSignals()
 	sig.Webdriver = true
 	c2 := h.client(true)
@@ -781,8 +771,7 @@ func TestGrayZoneContinue(t *testing.T) {
 	}
 }
 
-// SwiftShader's pixels (a known software hash) under a renderer string that
-// claims a real GPU: the string is spoofed. Hard tell, no Continue.
+// b1c420fb is a known software (SwiftShader) pixel hash.
 func TestSoftwarePixelsSpoofedGPU(t *testing.T) {
 	h := newHarness(t)
 	c := h.client(true)
@@ -803,8 +792,6 @@ func TestSoftwarePixelsSpoofedGPU(t *testing.T) {
 	}
 }
 
-// A clean pass teaches the pixel hash for (Intel, Windows); the same hash
-// later claimed with an NVIDIA renderer string is caught.
 func TestGPULearning(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()

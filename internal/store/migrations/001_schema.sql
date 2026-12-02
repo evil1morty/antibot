@@ -1,5 +1,3 @@
--- Schema. Rules and settings live in these tables; feeds fill the data tables.
-
 CREATE TABLE settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL,
@@ -36,7 +34,7 @@ CREATE TABLE allowlist (
     h2     TEXT NOT NULL DEFAULT '',     -- Akamai fingerprint, '' = HTTP/1.1
     family TEXT NOT NULL,
     label  TEXT NOT NULL DEFAULT '',
-    source TEXT NOT NULL DEFAULT 'manual',  -- manual | learned | recorded
+    source TEXT NOT NULL DEFAULT 'manual',
     added  TEXT NOT NULL,
     PRIMARY KEY (ja4, h2)
 );
@@ -47,8 +45,8 @@ CREATE TABLE observed (
     ua_family  TEXT NOT NULL DEFAULT '',
     label      TEXT NOT NULL DEFAULT '',
     count      INTEGER NOT NULL DEFAULT 0,
-    passes     INTEGER NOT NULL DEFAULT 0,  -- challenge passes
-    prefixes   INTEGER NOT NULL DEFAULT 0,  -- distinct passing IP prefixes
+    passes     INTEGER NOT NULL DEFAULT 0,
+    prefixes   INTEGER NOT NULL DEFAULT 0,
     first_seen TEXT NOT NULL,
     last_seen  TEXT NOT NULL,
     PRIMARY KEY (ja4, h2)
@@ -96,7 +94,7 @@ CREATE TABLE asn_ranges (
 
 CREATE TABLE asn_scores (
     asn      INTEGER NOT NULL,
-    feed     TEXT NOT NULL,          -- feed name or 'manual'
+    feed     TEXT NOT NULL,
     category TEXT NOT NULL,
     score    INTEGER NOT NULL,
     note     TEXT NOT NULL DEFAULT '',
@@ -112,7 +110,7 @@ CREATE TABLE asn_name_rules (
 
 CREATE TABLE bots (
     id           INTEGER PRIMARY KEY,
-    feed         TEXT NOT NULL,           -- feed name or 'manual'
+    feed         TEXT NOT NULL,
     ext_id       TEXT NOT NULL,
     name         TEXT NOT NULL,
     categories   TEXT NOT NULL DEFAULT '', -- comma-separated, normalised (lower-case, hyphens)
@@ -141,7 +139,7 @@ CREATE TABLE known_fingerprints (
     ja4_stable TEXT NOT NULL DEFAULT '',
     h2         TEXT NOT NULL DEFAULT '',
     client     TEXT NOT NULL,
-    family     TEXT NOT NULL DEFAULT '',   -- chromium | gecko | webkit | ''
+    family     TEXT NOT NULL DEFAULT '',
     kind       TEXT NOT NULL CHECK (kind IN ('browser','library','tool','malware','unknown')),
     user_agent TEXT NOT NULL DEFAULT '',
     feed       TEXT NOT NULL,
@@ -199,14 +197,14 @@ CREATE TABLE tcp_signatures (
     engine   TEXT NOT NULL CHECK (engine IN ('p0f','satori')),
     sig      TEXT NOT NULL,
     label    TEXT NOT NULL,
-    os       TEXT NOT NULL DEFAULT '',   -- windows | linux | apple | bsd | other | ''
+    os       TEXT NOT NULL DEFAULT '',
     tool     INTEGER NOT NULL DEFAULT 0, -- p0f "!" class (scanners)
     specific INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE ja4_ua_versions (
     ja4       TEXT NOT NULL,
-    browser   TEXT NOT NULL,          -- chrome | edge | firefox | safari | opera | samsung ...
+    browser   TEXT NOT NULL,
     family    TEXT NOT NULL,
     min_major INTEGER NOT NULL,
     max_major INTEGER NOT NULL,
@@ -265,7 +263,7 @@ CREATE TABLE bot_verify (
 
 CREATE TABLE render_hashes (
     hash   TEXT PRIMARY KEY,           -- lower-case hex
-    kind   TEXT NOT NULL,              -- e.g. software
+    kind   TEXT NOT NULL,
     label  TEXT NOT NULL DEFAULT '',
     source TEXT NOT NULL DEFAULT 'recorded',
     added  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
@@ -275,7 +273,7 @@ CREATE TABLE gpu_hashes (
     hash       TEXT NOT NULL,
     vendor     TEXT NOT NULL,
     os         TEXT NOT NULL,
-    sources    INTEGER NOT NULL DEFAULT 0, -- distinct network prefixes
+    sources    INTEGER NOT NULL DEFAULT 0,
     passes     INTEGER NOT NULL DEFAULT 0,
     first_seen TEXT NOT NULL,
     last_seen  TEXT NOT NULL,

@@ -13,17 +13,14 @@ import (
 	"github.com/evil1morty/antibot/internal/ipset"
 )
 
-// GeoRange is an IP range of one country.
 type GeoRange struct {
 	R  ipset.Range
 	CC string
 }
 
-// TZCountry maps an IANA time zone to a country.
 type TZCountry struct{ TZ, CC string }
 
-// parseGeoTar reads a country-blocks archive: ipverse geo-ip-blocks
-// (country/<cc>/<cc>.json) or ipdeny (<cc>.zone CIDR lines).
+// ipverse geo-ip-blocks (country/<cc>/<cc>.json) or ipdeny (<cc>.zone CIDR lines).
 func parseGeoTar(_ Env, f Feed, body []byte) (Result, error) {
 	var res Result
 	tr := tar.NewReader(bytes.NewReader(body))
@@ -76,7 +73,7 @@ func parseGeoTar(_ Env, f Feed, body []byte) (Result, error) {
 	return res, nil
 }
 
-// parseZoneTab reads IANA zone1970.tab: "CC[,CC...]\tcoords\tZone\t...".
+// IANA zone1970.tab: "CC[,CC...]\tcoords\tZone\t...".
 func parseZoneTab(_ Env, _ Feed, body []byte) (Result, error) {
 	var res Result
 	sc := bufio.NewScanner(bytes.NewReader(body))
@@ -98,8 +95,8 @@ func parseZoneTab(_ Env, _ Feed, body []byte) (Result, error) {
 	return res, sc.Err()
 }
 
-// parseTZBackward reads IANA "backward" links as alias rows with CC
-// "=TARGET", resolved through the target when loading.
+// IANA "backward" links become alias rows with CC "=TARGET", resolved
+// through the target when loading.
 func parseTZBackward(_ Env, _ Feed, body []byte) (Result, error) {
 	var res Result
 	sc := bufio.NewScanner(bytes.NewReader(body))

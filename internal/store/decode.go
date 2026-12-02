@@ -6,12 +6,9 @@ import (
 	"unicode/utf8"
 )
 
-// maxDecode bounds how much of an input is normalised per request.
 const maxDecode = 8 << 10
 
-// decodeForms returns s lower-cased plus the distinct forms an encoding can
-// hide: up to three rounds of lenient percent-decoding, HTML entities, and
-// the squash of the result. Idea from GuardianWAF's normalize.go (MIT).
+// Idea from GuardianWAF's normalize.go (MIT).
 func decodeForms(s string) []string {
 	if len(s) > maxDecode {
 		s = s[:maxDecode]
@@ -54,7 +51,7 @@ func unhex(c byte) (byte, bool) {
 	return 0, false
 }
 
-// percentDecode decodes %XX, %uXXXX and '+' and leaves anything invalid as is.
+// Invalid escapes are left as is, so one bad escape can't hide the rest.
 func percentDecode(s string) string {
 	if !strings.ContainsAny(s, "%+") {
 		return s
@@ -96,8 +93,6 @@ func percentDecode(s string) string {
 	return strings.ToLower(b.String())
 }
 
-// squash folds fullwidth ASCII, drops NULs and turns SQL comments and
-// whitespace runs into single spaces.
 func squash(s string) string {
 	s = strings.ReplaceAll(s, "/**/", " ")
 	var b strings.Builder

@@ -7,8 +7,7 @@ import (
 	"strings"
 )
 
-// JA3 returns the classic JA3 string and its MD5. Chrome permutes extensions
-// per connection, so JA3 only identifies fixed-order clients (tools, malware).
+// Chrome permutes extensions per connection, so JA3 only identifies fixed-order clients (tools, malware).
 func JA3(h Hello) (str, hash string) {
 	ver := 0
 	if h.HasSupportedVersions {

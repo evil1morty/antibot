@@ -1,6 +1,3 @@
-// Package challenge issues and verifies the JavaScript challenge: a
-// connection-bound proof-of-work plus browser signals scored on the server,
-// and the HMAC clearance cookie that a pass earns.
 package challenge
 
 import (
@@ -21,18 +18,16 @@ import (
 	"time"
 )
 
-// Config tunes the challenge.
 type Config struct {
-	Difficulty     int           // leading zero bits of sha256(nonce:counter)
-	TokenTTL       time.Duration // time to solve
-	ClearanceTTL   time.Duration // cookie lifetime
-	BindV4Bits     int           // IP prefix bound into tokens/cookies (0 = don't bind IP)
+	Difficulty     int
+	TokenTTL       time.Duration
+	ClearanceTTL   time.Duration
+	BindV4Bits     int
 	BindV6Bits     int
-	SignalFailAt   int // signal score at which the challenge fails
-	MinSolveMillis int // faster than this from issue to submit is not a human-driven browser
+	SignalFailAt   int
+	MinSolveMillis int
 }
 
-// Issuer creates and verifies tokens and cookies.
 type Issuer struct {
 	key []byte
 	cfg atomic.Pointer[Config]
@@ -41,8 +36,6 @@ type Issuer struct {
 	used map[string]time.Time
 }
 
-// NewIssuer returns an Issuer that signs with key, which must be at least 32
-// bytes.
 func NewIssuer(key []byte, cfg Config) (*Issuer, error) {
 	if len(key) < 32 {
 		return nil, errors.New("challenge: key must be at least 32 bytes")
@@ -52,14 +45,10 @@ func NewIssuer(key []byte, cfg Config) (*Issuer, error) {
 	return is, nil
 }
 
-// SetConfig replaces the tunables; it is safe to call while serving.
 func (is *Issuer) SetConfig(cfg Config) { is.cfg.Store(&cfg) }
 
-// Config returns the active tunables.
 func (is *Issuer) Config() Config { return *is.cfg.Load() }
 
-// Binding ties a challenge token to the client's IP prefix, stable JA4,
-// HTTP/2 fingerprint and User-Agent, so it can't be solved elsewhere.
 func (is *Issuer) Binding(ip netip.Addr, ja4, h2, ua string) string {
 	pfx := ""
 	ip = ip.Unmap()
@@ -77,8 +66,6 @@ func (is *Issuer) Binding(ip netip.Addr, ja4, h2, ua string) string {
 	return hex.EncodeToString(sum[:16])
 }
 
-// Prefix returns ip's prefix at the v4 or v6 length, or the whole address
-// when that length is 0.
 func Prefix(ip netip.Addr, v4, v6 int) string {
 	ip = ip.Unmap()
 	b := v4
@@ -102,7 +89,7 @@ type token struct {
 	Diff   int    `json:"d"`
 	Bind   string `json:"b"`
 	Return string `json:"r"`
-	Button bool   `json:"k,omitempty"` // second round: the visitor clicked "Continue"
+	Button bool   `json:"k,omitempty"`
 }
 
 func (is *Issuer) mac(domain, payload string) string {
@@ -127,20 +114,14 @@ func (is *Issuer) open(domain, s string) (string, bool) {
 	return payload, subtle.ConstantTimeCompare([]byte(mac), []byte(want)) == 1
 }
 
-// Issue creates a challenge token for a client binding. ret is the path to
-// return to after passing.
 func (is *Issuer) Issue(bind, ret string) (tok string, difficulty int) {
 	return is.IssueHarder(bind, ret, 0)
 }
 
-// IssueHarder is Issue with extra proof-of-work bits (each doubles the
-// expected work): riskier requests pay more before they get a cookie.
 func (is *Issuer) IssueHarder(bind, ret string, extraBits int) (tok string, difficulty int) {
 	return is.issue(bind, ret, extraBits, false)
 }
 
-// IssueButton issues the token for the click-to-continue round, offered
-// when a first round failed on soft signals only.
 func (is *Issuer) IssueButton(bind, ret string) string {
 	tok, _ := is.issue(bind, ret, 0, true)
 	return tok
@@ -164,26 +145,22 @@ func (is *Issuer) issue(bind, ret string, extraBits int, button bool) (tok strin
 	return is.sign("tok", base64.RawURLEncoding.EncodeToString(b)), t.Diff
 }
 
-// Submission is what the challenge page posts back.
 type Submission struct {
 	Token   string  `json:"t"`
 	Counter string  `json:"c"`
 	Signals Signals `json:"s"`
-	Probe   string  `json:"p"` // result of the per-token probe script
+	Probe   string  `json:"p"`
 }
 
-// Result is the outcome of verifying a submission.
 type Result struct {
 	OK      bool     `json:"ok"`
 	Return  string   `json:"return,omitempty"`
 	Score   int      `json:"score"`
 	Reasons []string `json:"reasons,omitempty"`
-	Fatal   string   `json:"fatal,omitempty"` // token-level failure (not signals)
-	Button  bool     `json:"-"`               // the click-to-continue round
+	Fatal   string   `json:"fatal,omitempty"`
+	Button  bool     `json:"-"`
 }
 
-// Verify checks the token (integrity, expiry, binding, replay), the
-// proof-of-work and the browser signals against the request's User-Agent.
 func (is *Issuer) Verify(sub Submission, bind, headerUA string, info UAView, w Weights) Result {
 	cfg := is.Config()
 	payload, ok := is.open("tok", sub.Token)
@@ -244,10 +221,8 @@ func (is *Issuer) markUsed(nonce string, exp time.Time) bool {
 	return true
 }
 
-// maxUsed bounds the replay set (~100 B per entry).
 const maxUsed = 200000
 
-// Sweep forgets expired nonces.
 func (is *Issuer) Sweep() {
 	now := time.Now()
 	is.mu.Lock()
@@ -270,7 +245,6 @@ func powOK(nonce, counter string, diff int) bool {
 	return LeadingZeroBits(sum[:]) >= diff
 }
 
-// LeadingZeroBits counts leading zero bits of b.
 func LeadingZeroBits(b []byte) int {
 	n := 0
 	for _, x := range b {

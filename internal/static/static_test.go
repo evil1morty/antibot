@@ -69,7 +69,6 @@ func TestStatic(t *testing.T) {
 		t.Fatalf("index.html redirect: %d", w.Code)
 	}
 
-	// A new file version is recompressed.
 	page2 := page + "<p>updated</p>"
 	os.WriteFile(filepath.Join(dir, "index.html"), []byte(page2), 0o644)
 	os.Chtimes(filepath.Join(dir, "index.html"), time.Now().Add(time.Minute), time.Now().Add(time.Minute))
@@ -106,7 +105,7 @@ func TestInjection(t *testing.T) {
 	if w := get(h, "/app.js", nil); strings.Contains(w.Body.String(), "script") {
 		t.Fatal("non-HTML injected")
 	}
-	hp = "/other/" // injection changed: new body and ETag
+	hp = "/other/"
 	if w := get(h, "/", nil); !strings.Contains(w.Body.String(), "/other/") || w.Header().Get("ETag") == tag {
 		t.Fatalf("stale injection: %q", w.Body.String())
 	}

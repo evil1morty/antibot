@@ -1,5 +1,3 @@
-// Package geo maps IPs to countries (country_ranges, from feeds) and IANA
-// time zones to countries (tz_countries).
 package geo
 
 import (
@@ -17,15 +15,12 @@ type rng struct {
 	cc [2]byte
 }
 
-// Index is immutable once loaded.
 type Index struct {
-	lists [][]rng // by feed priority, highest first
+	lists [][]rng
 	tz    map[string][]string
 	n     int
 }
 
-// Load reads every enabled geo feed (ordered by feeds.score) and the time
-// zone table.
 func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	x := &Index{tz: map[string][]string{}}
 	rs, err := db.QueryContext(ctx, "SELECT name FROM feeds WHERE kind = 'geo' AND enabled = 1 ORDER BY score DESC, name")
@@ -67,7 +62,7 @@ func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 			x.n += len(list)
 		}
 	}
-	// Time zones: direct rows, then aliases ("=Target") resolved.
+
 	aliases := map[string]string{}
 	t, err := db.QueryContext(ctx, "SELECT tz, cc FROM tz_countries")
 	if err != nil {
@@ -108,7 +103,6 @@ func cmp(a, b ipset.U128) int {
 	return 0
 }
 
-// Country returns the ISO country of a ("" if unknown).
 func (x *Index) Country(a netip.Addr) string {
 	if x == nil || !a.IsValid() {
 		return ""
@@ -128,7 +122,6 @@ func (x *Index) Country(a netip.Addr) string {
 	return ""
 }
 
-// TZCountries returns the countries of an IANA time zone (nil if unknown).
 func (x *Index) TZCountries(tz string) []string {
 	if x == nil {
 		return nil
@@ -136,7 +129,6 @@ func (x *Index) TZCountries(tz string) []string {
 	return x.tz[tz]
 }
 
-// Len is the number of country ranges loaded.
 func (x *Index) Len() int {
 	if x == nil {
 		return 0

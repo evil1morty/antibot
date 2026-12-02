@@ -46,7 +46,7 @@ func TestLearning(t *testing.T) {
 	}
 	ctx := context.Background()
 	s := NewStore(db)
-	// One network passing many times establishes nothing.
+
 	for i := 0; i < 10; i++ {
 		s.Record(ctx, "937e3ec7", "intel", "Windows", "203.0.113.0/24")
 	}

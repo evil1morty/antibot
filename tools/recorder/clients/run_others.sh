@@ -1,8 +1,6 @@
 #!/bin/bash
-# Python (aiohttp, urllib3, httpx h2, cloudscraper), PHP (curl, curl h2,
-# streams, Guzzle), Java HttpClient, Ruby net/http. Needs: python venv at
-# $VENV with those packages, php-cli php-curl composer, openjdk, ruby.
-# Install Guzzle first (with network): (cd php && composer require guzzlehttp/guzzle)
+# Usage: [VENV=/tmp/imp] [CA=ca.pem] ./run_others.sh; needs aiohttp, urllib3, httpx (h2) and cloudscraper
+# in $VENV, php-cli php-curl composer, openjdk, ruby. First: (cd php && composer require guzzlehttp/guzzle)
 VENV=${VENV:-/tmp/imp}
 CA=${CA:-../../../rec/ca.pem}
 for v in $(env | grep -i _proxy | cut -d= -f1); do unset "$v"; done

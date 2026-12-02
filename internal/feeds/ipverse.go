@@ -12,14 +12,12 @@ import (
 	"github.com/evil1morty/antibot/internal/ipset"
 )
 
-// ipverse bot-ip-blocks purposes -> bot_policy categories.
 var ipversePurpose = map[string]string{
 	"search": "search-engine", "ai-training": "ai-training", "ai-assistant": "ai-assistant",
 	"ai-search": "ai-search-crawler", "ads": "advertising", "seo": "seo", "social": "social",
 	"monitoring": "monitor", "other": "unknown",
 }
 
-// globToRegex turns "*AhrefsBot*" style patterns into a case-insensitive RE2.
 func globToRegex(g string) string {
 	parts := strings.Split(strings.Trim(g, "*"), "*")
 	for i, p := range parts {
@@ -28,9 +26,6 @@ func globToRegex(g string) string {
 	return "(?i)" + strings.Join(parts, ".*")
 }
 
-// parseIpverseBots reads ipverse/bot-ip-blocks (crawlers.json or
-// monitoring.json): one bot per agent, verified by the service's official
-// IP list (stored as a child bot_ip feed) and/or reverse-DNS patterns.
 func parseIpverseBots(_ Env, f Feed, body []byte) (Result, error) {
 	var in struct {
 		Services map[string]struct {
@@ -93,8 +88,6 @@ func parseIpverseBots(_ Env, f Feed, body []byte) (Result, error) {
 	return res, nil
 }
 
-// parseIpverseASMeta reads ipverse/as-metadata as.json and scores every ASN
-// whose category equals the feed param (default "hosting").
 func parseIpverseASMeta(_ Env, f Feed, body []byte) (Result, error) {
 	want := f.Param
 	if want == "" {
@@ -127,20 +120,13 @@ func parseIpverseASMeta(_ Env, f Feed, body []byte) (Result, error) {
 	return res, nil
 }
 
-// safeExt lists extensions of ordinary site assets and downloads, which
-// never become suffix traps.
+// Suffix traps on ordinary site assets and downloads would hit real visitors.
 var safeExt = map[string]bool{".js": true, ".mjs": true, ".css": true, ".json": true, ".xml": true, ".txt": true,
 	".pdf": true, ".zip": true, ".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".svg": true, ".webp": true,
 	".avif": true, ".ico": true, ".html": true, ".htm": true, ".woff": true, ".woff2": true, ".ttf": true,
 	".mp4": true, ".webm": true, ".mp3": true, ".map": true, ".webmanifest": true, ".md": true,
 	".exe": true, ".dll": true, ".bat": true, ".msi": true, ".dmg": true, ".apk": true}
 
-// parseTrapLines reads a list of probe patterns into traps. feeds.param:
-//
-//	file     - backdoor file names, trapped as "*/<name>" (any directory)
-//	suffix   - extensions / file suffixes, trapped as "*<suffix>"
-//	contains - substrings of URI, User-Agent or Referer (>= 5 chars)
-//	prefix   - path prefixes (CVE endpoints)
 func parseTrapLines(_ Env, f Feed, body []byte) (Result, error) {
 	var res Result
 	seen := map[string]bool{}

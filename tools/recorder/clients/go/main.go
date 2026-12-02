@@ -1,4 +1,4 @@
-// Records Go net/http (HTTP/2 and HTTP/1.1) against fpcapture.
+// Run: go run . (capture.test -> 127.0.0.1, no proxy)
 package main
 
 import (

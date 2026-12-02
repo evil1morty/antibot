@@ -1,6 +1,3 @@
-// Package allowlist matches connections against genuine browser signatures
-// (stable JA4 + Akamai HTTP/2), records unlisted tuples, and learns new ones
-// from clients that pass the JS challenge, so new browser releases get in.
 package allowlist
 
 import (
@@ -12,7 +9,7 @@ import (
 	"github.com/evil1morty/antibot/internal/ua"
 )
 
-// Entry is one genuine browser network signature. H2 is "" for HTTP/1.1.
+// H2 is "" for HTTP/1.1.
 type Entry struct {
 	JA4    string    `json:"ja4"`
 	H2     string    `json:"h2"`
@@ -22,12 +19,11 @@ type Entry struct {
 	Added  string    `json:"added"`
 }
 
-// Match describes how a connection matched.
 type Match int
 
 const (
-	None    Match = iota
-	JA4Only       // TLS is a known browser, HTTP/2 belongs to something else
+	None Match = iota
+	JA4Only
 	Exact
 )
 
@@ -42,7 +38,6 @@ type obsDelta struct {
 	last   time.Time
 }
 
-// Store caches the allowlist table in memory.
 type Store struct {
 	db *sql.DB
 
@@ -55,13 +50,11 @@ type Store struct {
 	pending map[[2]string]*obsDelta
 }
 
-// New loads the allowlist from db.
 func New(ctx context.Context, db *sql.DB) (*Store, error) {
 	s := &Store{db: db, pending: map[[2]string]*obsDelta{}}
 	return s, s.Reload(ctx)
 }
 
-// Reload re-reads the table.
 func (s *Store) Reload(ctx context.Context) error {
 	rs, err := s.db.QueryContext(ctx, "SELECT ja4, h2, family, label, source, added FROM allowlist")
 	if err != nil {
@@ -93,7 +86,6 @@ func (s *Store) Reload(ctx context.Context) error {
 	return nil
 }
 
-// Lookup matches a connection's tuple.
 func (s *Store) Lookup(ja4, h2 string) (Entry, Match) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -106,7 +98,6 @@ func (s *Store) Lookup(ja4, h2 string) (Entry, Match) {
 	return Entry{}, None
 }
 
-// Entries lists the table.
 func (s *Store) Entries() []Entry {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -117,7 +108,6 @@ func (s *Store) Entries() []Entry {
 	return out
 }
 
-// RecordUnknown counts traffic for an unlisted tuple (buffered; see Flush).
 func (s *Store) RecordUnknown(ja4, h2 string, fam ua.Family, label string) {
 	if ja4 == "" {
 		return
@@ -139,7 +129,6 @@ func (s *Store) RecordUnknown(ja4, h2 string, fam ua.Family, label string) {
 	s.omu.Unlock()
 }
 
-// Flush writes buffered observation counts.
 func (s *Store) Flush(ctx context.Context) error {
 	s.omu.Lock()
 	p := s.pending
@@ -166,7 +155,6 @@ func (s *Store) Flush(ctx context.Context) error {
 	return tx.Commit()
 }
 
-// RunFlusher flushes every interval until ctx ends.
 func (s *Store) RunFlusher(ctx context.Context, every time.Duration, onErr func(error)) {
 	t := time.NewTicker(every)
 	defer t.Stop()
@@ -183,9 +171,7 @@ func (s *Store) RunFlusher(ctx context.Context, every time.Duration, onErr func(
 	}
 }
 
-// ChallengePassed records a clean JS challenge pass for the tuple from
-// prefix and reports whether it reached promoteAfter distinct prefixes and
-// was promoted (0 disables learning).
+// promoteAfter counts distinct prefixes, not passes; 0 disables learning.
 func (s *Store) ChallengePassed(ctx context.Context, ja4, h2 string, fam ua.Family, label, prefix string, promoteAfter int) (bool, error) {
 	if ja4 == "" || fam == ua.Unknown {
 		return false, nil
@@ -230,7 +216,6 @@ func (s *Store) ChallengePassed(ctx context.Context, ja4, h2 string, fam ua.Fami
 	return false, nil
 }
 
-// Observed is a row of the observed table.
 type Observed struct {
 	JA4      string `json:"ja4"`
 	H2       string `json:"h2"`
@@ -242,7 +227,6 @@ type Observed struct {
 	Last     string `json:"last_seen"`
 }
 
-// Unlisted returns the most frequent tuples not on the allowlist.
 func (s *Store) Unlisted(ctx context.Context, limit int) ([]Observed, error) {
 	rs, err := s.db.QueryContext(ctx, `SELECT o.ja4, o.h2, o.ua_family, o.label, o.count, o.passes, o.prefixes, o.last_seen
 		FROM observed o LEFT JOIN allowlist a ON a.ja4 = o.ja4 AND a.h2 = o.h2
@@ -262,7 +246,6 @@ func (s *Store) Unlisted(ctx context.Context, limit int) ([]Observed, error) {
 	return out, rs.Err()
 }
 
-// Promote copies an observed tuple into the allowlist.
 func (s *Store) Promote(ctx context.Context, ja4, h2, label string) error {
 	now := time.Now().UTC().Format(time.RFC3339)
 	res, err := s.db.ExecContext(ctx, `INSERT INTO allowlist (ja4, h2, family, label, source, added)
@@ -278,7 +261,6 @@ func (s *Store) Promote(ctx context.Context, ja4, h2, label string) error {
 	return s.Reload(ctx)
 }
 
-// Remove deletes an allowlist entry.
 func (s *Store) Remove(ctx context.Context, ja4, h2 string) error {
 	if _, err := s.db.ExecContext(ctx, "DELETE FROM allowlist WHERE ja4 = ? AND h2 = ?", ja4, h2); err != nil {
 		return err

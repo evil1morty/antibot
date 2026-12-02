@@ -1,5 +1,3 @@
-// Package store owns the SQLite database: schema migrations, the rule
-// snapshot the request path reads, settings, and the decision log.
 package store
 
 import (
@@ -19,14 +17,12 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-// Store is the database plus the current rule snapshot.
 type Store struct {
 	DB    *sql.DB
 	rules atomic.Pointer[Rules]
 	evq   chan Event
 }
 
-// Open opens (creating if needed) the database at path and migrates it.
 func Open(ctx context.Context, path string) (*Store, error) {
 	dsn := "file:" + filepath.ToSlash(path) +
 		"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(1)"
@@ -47,7 +43,6 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	return s, nil
 }
 
-// Close closes the database.
 func (s *Store) Close() error { return s.DB.Close() }
 
 func (s *Store) migrate(ctx context.Context) error {

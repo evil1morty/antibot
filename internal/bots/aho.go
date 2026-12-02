@@ -52,7 +52,6 @@ func buildAutomaton(keys []string) *automaton {
 	return a
 }
 
-// find returns the ids of keys occurring in s (may repeat).
 func (a *automaton) find(s string) []int32 {
 	var out []int32
 	n := int32(0)

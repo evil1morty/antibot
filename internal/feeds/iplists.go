@@ -37,8 +37,6 @@ func parseAuto(_ Env, _ Feed, body []byte) (Result, error) {
 	return Result{Ranges: out}, sc.Err()
 }
 
-// jsonCIDRs collects every string value that parses as an IP/CIDR from a
-// JSON document or NDJSON stream.
 func jsonCIDRs(b []byte) []ipset.Range {
 	var out []ipset.Range
 	var walk func(v any)
@@ -140,7 +138,6 @@ func parseASNCSV(_ Env, _ Feed, body []byte) (Result, error) {
 	return Result{ASNs: out}, nil
 }
 
-// parseASNJSON collects "asn" fields from a JSON document or NDJSON stream.
 func parseASNJSON(_ Env, _ Feed, body []byte) (Result, error) {
 	var res Result
 	var rows []map[string]any

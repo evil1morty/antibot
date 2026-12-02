@@ -8,11 +8,10 @@ import (
 	"github.com/evil1morty/antibot/internal/ua"
 )
 
-// VersionRange is the span of browser major versions seen with one JA4.
 type VersionRange struct {
 	Min, Max int
 	Passes   int
-	Seeded   bool // from real-browser captures in feeds
+	Seeded   bool
 }
 
 type verKey struct{ ja4, browser string }
@@ -36,7 +35,7 @@ func (s *Store) loadVersions(ctx context.Context) (map[verKey]VersionRange, erro
 	if err := rs.Err(); err != nil {
 		return nil, err
 	}
-	// Seed from real-browser captures (known_fingerprints with a UA).
+
 	seed, err := s.db.QueryContext(ctx, `SELECT ja4_stable, user_agent FROM known_fingerprints
 		WHERE kind = 'browser' AND ja4_stable <> '' AND user_agent <> ''`)
 	if err != nil {
@@ -63,7 +62,6 @@ func (s *Store) loadVersions(ctx context.Context) (map[verKey]VersionRange, erro
 	return out, seed.Err()
 }
 
-// VersionRangeFor returns the known version range for a JA4 and browser.
 func (s *Store) VersionRangeFor(ja4, browser string) (VersionRange, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -71,7 +69,6 @@ func (s *Store) VersionRangeFor(ja4, browser string) (VersionRange, bool) {
 	return v, ok
 }
 
-// RecordVersion widens the learned range for a JA4 after a clean pass.
 func (s *Store) RecordVersion(ctx context.Context, ja4 string, in ua.Info) error {
 	if ja4 == "" || in.Browser == "" || in.Major == 0 {
 		return nil
@@ -100,9 +97,6 @@ func (s *Store) RecordVersion(ctx context.Context, ja4 string, in ua.Info) error
 
 var _ = sql.ErrNoRows
 
-// NewerGeneration returns the lowest minimum version among this browser's
-// JA4 ranges that start after `after` (enforceable ranges only), i.e. the
-// version at which the browser moved to a newer TLS stack.
 func (s *Store) NewerGeneration(browser string, after, minPasses int) (int, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

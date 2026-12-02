@@ -11,7 +11,6 @@ import (
 	"github.com/evil1morty/antibot/internal/store"
 )
 
-// ServeHTTP implements http.Handler.
 func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rules := e.Store.Rules()
 	e.Apply(rules)
@@ -53,8 +52,7 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 var internalHeaderPrefixes = []string{"x-antibot-", "x-ja4", "x-ja3", "x-http2", "x-h2-"}
 
-// isInternalHeader matches our header namespace case-insensitively and with
-// "_" for "-", since CGI-style backends map both to the same variable.
+// CGI-style backends map "_" and "-" to the same variable.
 func isInternalHeader(k string) bool {
 	k = strings.ToLower(strings.ReplaceAll(k, "_", "-"))
 	for _, p := range internalHeaderPrefixes {
@@ -65,7 +63,6 @@ func isInternalHeader(k string) bool {
 	return false
 }
 
-// statusWriter records the backend's status code.
 type statusWriter struct {
 	http.ResponseWriter
 	code int
@@ -190,8 +187,7 @@ func wantsHTML(r *http.Request) bool {
 	return strings.Contains(r.Header.Get("Accept"), "text/html")
 }
 
-// stripCookie removes one cookie from the Cookie headers as text, because
-// re-serialising would drop cookies Go considers malformed.
+// Edited as text: re-serialising would drop cookies Go considers malformed.
 func stripCookie(r *http.Request, name string) {
 	vals := r.Header.Values("Cookie")
 	if len(vals) == 0 {

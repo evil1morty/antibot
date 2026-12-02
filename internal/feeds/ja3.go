@@ -19,7 +19,6 @@ var (
 	ja3AmbiguousRe = regexp.MustCompile(`(?i)used by many|many (programs|apps|desktop)|default|unknown|maybe|possibly|multiple platforms|electron|node-webkit|generic|system|framework|cfnetwork|nsurlsession|networking`)
 )
 
-// classifyJA3 decides kind and family for a JA3 catalogue description.
 // Order matters: browser > test sample > malware > scanner > ambiguous > tool.
 func classifyJA3(desc string) (kind, family string) {
 	fam := familyOf(desc)
@@ -38,8 +37,7 @@ func classifyJA3(desc string) (kind, family string) {
 	return "tool", ""
 }
 
-// parseHashDescCSV reads "md5,description" rows (salesforce/ja3 lists).
-// The file starts with a quoted multi-line copyright record.
+// salesforce/ja3 lists start with a quoted multi-line copyright record.
 func parseHashDescCSV(_ Env, _ Feed, body []byte) (Result, error) {
 	r := csv.NewReader(bytes.NewReader(body))
 	r.FieldsPerRecord = -1

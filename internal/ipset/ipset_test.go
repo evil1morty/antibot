@@ -55,8 +55,6 @@ func TestPrefixEdges(t *testing.T) {
 	}
 }
 
-// Property test: Contains agrees with a brute-force scan over random ranges
-// (IPv4 and IPv6, including boundaries).
 func TestContainsMatchesBruteForce(t *testing.T) {
 	rnd := rand.New(rand.NewSource(7))
 	var b Builder
@@ -122,7 +120,6 @@ type tagged struct {
 	tag int
 }
 
-// Flatten agrees with "innermost / latest-starting range wins" brute force.
 func TestFlattenMatchesBruteForce(t *testing.T) {
 	rnd := rand.New(rand.NewSource(3))
 	for round := 0; round < 200; round++ {
@@ -140,8 +137,7 @@ func TestFlattenMatchesBruteForce(t *testing.T) {
 			}
 		}
 		for a := uint64(0); a < 270; a++ {
-			// brute force: among ranges containing a, the one with the
-			// greatest start wins; ties -> the narrower; then the later.
+			// Greatest start wins; ties go to the narrower, then the later.
 			want := -1
 			var best Range
 			for _, x := range orig {

@@ -18,8 +18,7 @@ func parseSatoriTCP(_ Env, _ Feed, body []byte) (Result, error) {
 	return Result{TCPSigs: s}, err
 }
 
-// satoriClass maps Satori device classes to bot categories; other classes
-// (phones, desktop OSes) describe ordinary browsers and are skipped.
+// Other Satori classes (phones, desktop OSes) are ordinary browsers: skipped.
 var satoriClass = map[string]string{
 	"multimedia device": "iot-device", "smartwatch": "iot-device", "digital media receiver": "iot-device",
 	"game console": "iot-device", "digital signage": "iot-device", "printer": "iot-device", "smarttv": "iot-device",

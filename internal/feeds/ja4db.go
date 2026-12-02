@@ -11,11 +11,10 @@ import (
 	"github.com/evil1morty/antibot/internal/ua"
 )
 
-// ja4Valid matches a well-formed JA4 (rejects the corrupted rows reported
-// in FoxIO-LLC/ja4#286, whose b section holds garbage bytes).
+// Rejects the corrupted rows reported in FoxIO-LLC/ja4#286, whose b section
+// holds garbage bytes.
 var ja4Valid = regexp.MustCompile(`^[tqd](1[0-3]|s[1-3]|d[1-3]|00)[di][0-9]{4}[0-9a-zA-Z]{2}_[0-9a-f]{12}_[0-9a-f]{12}$`)
 
-// ValidJA4 reports whether s is a well-formed JA4 fingerprint.
 func ValidJA4(s string) bool { return ja4Valid.MatchString(s) }
 
 var (
@@ -24,9 +23,8 @@ var (
 	libRe     = regexp.MustCompile(`(?i)^(python|golang|go|java|curl|wget|node|openssl|rust|ruby|php|\.net|okhttp)\b`)
 )
 
-// parseJA4DB reads the ja4db.com full export. Only verified rows get
-// decisive labels; unverified rows are crowd observations with self-reported
-// UAs, stored as "unknown" with their UA-family split in the note.
+// Only verified rows get decisive labels: unverified ones are crowd
+// observations with self-reported UAs, so they are stored as "unknown".
 func parseJA4DB(_ Env, _ Feed, body []byte) (Result, error) {
 	type row struct {
 		App      *string `json:"application"`

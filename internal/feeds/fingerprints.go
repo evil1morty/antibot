@@ -75,7 +75,6 @@ func parseFoxIO(_ Env, _ Feed, body []byte) (Result, error) {
 	return res, nil
 }
 
-// TLS extension names used by curl-impersonate signature files.
 var extIDs = map[string]uint16{
 	"server_name": 0x0000, "status_request": 0x0005, "supported_groups": 0x000a, "ec_point_formats": 0x000b,
 	"signature_algorithms": 0x000d, "application_layer_protocol_negotiation": 0x0010,
@@ -140,7 +139,6 @@ func anyU16(v any, names map[string]uint16) (uint16, bool) {
 	return 0, false
 }
 
-// SignatureFingerprint computes JA4 + Akamai from a curl-impersonate file.
 func SignatureFingerprint(b []byte) (Fingerprint, error) {
 	var s sigFile
 	if err := yaml.Unmarshal(b, &s); err != nil {
@@ -268,9 +266,8 @@ func parseCurlImpersonate(env Env, _ Feed, body []byte) (Result, error) {
 	return res, nil
 }
 
-// parsePQCrypta reads the pqcrypta.com JA4 database (CC BY 4.0). Records
-// whose label is inferred from a fingerprint family are stored as
-// "unknown" so they never drive a decision on their own.
+// pqcrypta.com JA4 database (CC BY 4.0). Labels inferred from a fingerprint
+// family are stored as "unknown" so they never drive a decision on their own.
 func parsePQCrypta(_ Env, f Feed, body []byte) (Result, error) {
 	var in struct {
 		Entries []struct {
@@ -317,7 +314,7 @@ func parsePQCrypta(_ Env, f Feed, body []byte) (Result, error) {
 
 var md5Hex = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
-// parseSSLBLJA3 reads abuse.ch's malware JA3 CSV: hash,first,last,reason.
+// abuse.ch malware JA3 CSV: hash,first,last,reason.
 func parseSSLBLJA3(_ Env, _ Feed, body []byte) (Result, error) {
 	var res Result
 	sc := bufio.NewScanner(bytes.NewReader(body))
@@ -340,7 +337,6 @@ func parseSSLBLJA3(_ Env, _ Feed, body []byte) (Result, error) {
 	return res, sc.Err()
 }
 
-// parseTrisulJA3 reads trisul's JA3 catalogue (one JSON object per line).
 func parseTrisulJA3(_ Env, _ Feed, body []byte) (Result, error) {
 	var res Result
 	for _, x := range jsonValues(body) {
@@ -361,9 +357,8 @@ func parseTrisulJA3(_ Env, _ Feed, body []byte) (Result, error) {
 	return res, nil
 }
 
-// jsonValues decodes a JSON document or an NDJSON/JSONL stream. Streams
-// are read line by line so comment or broken lines are skipped instead of
-// truncating everything after them.
+// Streams are read line by line so comment or broken lines are skipped
+// instead of truncating everything after them.
 func jsonValues(b []byte) []any {
 	var whole any
 	if err := json.Unmarshal(b, &whole); err == nil {

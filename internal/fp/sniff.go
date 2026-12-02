@@ -9,20 +9,15 @@ import (
 	"golang.org/x/net/http2/hpack"
 )
 
-// HTTPFingerprint describes the client's HTTP layer on one connection.
 type HTTPFingerprint struct {
-	Proto string `json:"proto"` // "h2" or "h1"
-	// Akamai is the Akamai HTTP/2 fingerprint:
-	// SETTINGS|WINDOW_UPDATE|PRIORITY|pseudo-header order. Empty for h1.
+	Proto string `json:"proto"`
+
 	Akamai      string   `json:"akamai,omitempty"`
 	PseudoOrder string   `json:"pseudo_order,omitempty"`
-	HeaderOrder []string `json:"header_order"` // first request, lower-case, wire order
-	// FetchMode is the first request's Sec-Fetch-Mode ("navigate", "cors",
-	// ...; "" if absent). Header order differs by request type.
+	HeaderOrder []string `json:"header_order"`
+	// Header order differs by request type.
 	FetchMode string `json:"fetch_mode,omitempty"`
-	// HeadersPrio is the first HEADERS frame's priority block
-	// "exclusive:dependency:weight" ("" if absent; Safari sends none). It is
-	// kept out of Akamai so stored tuples stay comparable.
+	// Kept out of Akamai so stored tuples stay comparable (Safari sends none).
 	HeadersPrio string `json:"headers_prio,omitempty"`
 	Partial     bool   `json:"partial,omitempty"`
 }
@@ -33,9 +28,6 @@ const (
 	maxPrios  = 32
 )
 
-// Sniffer passively parses the start of a decrypted client stream. Feed it
-// every chunk read from the connection until it reports done. It is not
-// safe for concurrent use (a connection has a single reader).
 type Sniffer struct {
 	buf  []byte
 	off  int
@@ -51,8 +43,6 @@ type Sniffer struct {
 	headersPrio  string
 }
 
-// Feed consumes p. It returns the fingerprint and true once finished
-// (including partial results on malformed or oversized input).
 func (s *Sniffer) Feed(p []byte) (*HTTPFingerprint, bool) {
 	if s.done {
 		return nil, true
@@ -128,7 +118,7 @@ func (s *Sniffer) feedH2() (*HTTPFingerprint, bool) {
 					id := binary.BigEndian.Uint16(payload[i:])
 					val := binary.BigEndian.Uint32(payload[i+2:])
 					if isGreaseSetting(id) {
-						continue // random per connection (Chrome)
+						continue
 					}
 					parts = append(parts, fmt.Sprintf("%d:%d", id, val))
 				}

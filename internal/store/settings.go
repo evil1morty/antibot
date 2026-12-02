@@ -11,7 +11,6 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// Settings are the typed policy settings.
 type Settings struct {
 	Observe                bool
 	SiteName               string
@@ -47,15 +46,15 @@ type Settings struct {
 	UARotationMax          int
 	UnverifiedBotRPM       int
 	MaxConnsPerClient      int
-	ChallengeBitsPer       int // request score per extra PoW bit (0 = off)
+	ChallengeBitsPer       int
 	ChallengeExtraBitsMax  int
-	ClearanceBorderlineMin int // clearance minutes after a pass with signals
+	ClearanceBorderlineMin int
 	HoneypotPath           string
-	BeaconMissMax          int // HTML page views without a beacon before revoking (0 = off)
-	PageViewsPerMin        int // HTML page views per minute per clearance before revoking (0 = off)
-	MobileBanMinutes       int // ban length on mobile-carrier IPv4 (CGNAT); not persisted
-	ContinueMaxScore       int // challenge score below which a soft-only failure gets "Continue"
-	GPUMinSources          int // networks that must agree before a learned pixel hash counts
+	BeaconMissMax          int
+	PageViewsPerMin        int
+	MobileBanMinutes       int
+	ContinueMaxScore       int
+	GPUMinSources          int
 	VersionMinPasses       int
 	VersionTolerance       int
 }
@@ -159,7 +158,6 @@ func parseSettings(kv map[string]string) (Settings, error) {
 	return st, nil
 }
 
-// SetSetting updates one setting after validating the resulting snapshot.
 func (s *Store) SetSetting(ctx context.Context, key, value string) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {

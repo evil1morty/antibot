@@ -13,16 +13,14 @@ import (
 	"strings"
 )
 
-// The probe is a small program derived from each token's nonce and inlined
-// into the challenge page, so replayed signals fail unless the client runs
-// our JavaScript (two steps need a DOM). Ops are uint32 so JS and Go agree.
+// Replayed signals fail unless the client runs this per-token JavaScript (two
+// steps need a DOM). Ops are uint32 so JS and Go agree.
 
 type probeOp struct {
 	kind byte // 0 add, 1 xor, 2 mul, 3 rotl, 4 dom-add, 5 dom-xor
 	c    uint32
 }
 
-// DOM facts every browser agrees on.
 const (
 	domDivTagLen  = 3 // document.createElement("div").tagName == "DIV"
 	domRootNodeLn = 4 // document.documentElement.nodeName == "HTML"
@@ -38,13 +36,13 @@ func (is *Issuer) probeProgram(nonce string) (uint32, []probeOp) {
 		seed = append(seed, h[:]...)
 	}
 	x0 := binary.BigEndian.Uint32(seed[0:4])
-	n := 8 + int(seed[4]%5) // 8..12 ops
+	n := 8 + int(seed[4]%5)
 	ops := make([]probeOp, n)
 	for i := range ops {
 		b := seed[5+i*5:]
 		ops[i] = probeOp{kind: b[0] % 6, c: binary.BigEndian.Uint32(b[1:5])}
 	}
-	ops[2].kind, ops[n-2].kind = 4, 5 // always two DOM steps
+	ops[2].kind, ops[n-2].kind = 4, 5
 	for i := range ops {
 		switch ops[i].kind {
 		case 2:
@@ -101,7 +99,6 @@ func (is *Issuer) probeJS(nonce string) string {
 	return b.String()
 }
 
-// tokenNonce extracts the nonce of a token this issuer signed.
 func (is *Issuer) tokenNonce(tok string) (string, bool) {
 	payload, ok := is.open("tok", tok)
 	if !ok {
@@ -118,7 +115,6 @@ func (is *Issuer) tokenNonce(tok string) (string, bool) {
 	return t.Nonce, true
 }
 
-// ProbeJS is the script to inline into the challenge page for tok.
 func (is *Issuer) ProbeJS(tok string) template.JS {
 	n, ok := is.tokenNonce(tok)
 	if !ok {
@@ -127,7 +123,6 @@ func (is *Issuer) ProbeJS(tok string) template.JS {
 	return template.JS(is.probeJS(n))
 }
 
-// ProbeAnswer is the value a browser running the probe for tok returns.
 func (is *Issuer) ProbeAnswer(tok string) string {
 	n, ok := is.tokenNonce(tok)
 	if !ok {

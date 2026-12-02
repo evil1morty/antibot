@@ -1,8 +1,6 @@
 #!/bin/bash
-# Latest Edge / Brave / Opera / Vivaldi (.deb extracted, not installed) and
-# Playwright's Chromium / Firefox / WebKit, each run once against fpcapture.
-# Labels: browser-<name>-<version> (real browsers, allowlisted by export.py)
-# and playwright-<engine>-<version> (informational).
+# Usage: [W=workdir] [REC=path/to/records.jsonl] ./browsers_extra.sh, with fpcapture running.
+# Labels must match export.py: browser-<name>-<version> is allowlisted, playwright-* is informational.
 set -u
 W=${W:-/tmp/browsers_extra}; mkdir -p "$W"; cd "$W"
 REC=${REC:-$OLDPWD/../../../rec/records.jsonl}

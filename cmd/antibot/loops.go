@@ -24,8 +24,6 @@ func serve(log *slog.Logger, name string, fn func() error) {
 	}
 }
 
-// rulesLoop reloads rule tables, swaps in new datasets when feeds changed
-// them, prunes expired IP rules and sweeps expired state.
 func rulesLoop(ctx context.Context, st *store.Store, al *allowlist.Store, eng *engine.Engine, log *slog.Logger) {
 	var loading atomic.Bool
 	reload := time.NewTicker(5 * time.Second)

@@ -12,7 +12,6 @@ import (
 	"time"
 )
 
-// selfSigned makes an in-memory localhost certificate for development.
 func selfSigned() (tls.Certificate, error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {

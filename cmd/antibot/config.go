@@ -9,20 +9,20 @@ import (
 	"strings"
 )
 
-// Config is the bootstrap file. Everything tunable at runtime is in SQLite.
+// Everything tunable at runtime lives in SQLite.
 type Config struct {
-	Listen      string `json:"listen"`       // ":443"
-	HTTPListen  string `json:"http_listen"`  // ":80" (redirect + ACME); "" = off
-	AdminListen string `json:"admin_listen"` // "127.0.0.1:9090"; "" = off
+	Listen      string `json:"listen"`
+	HTTPListen  string `json:"http_listen"`
+	AdminListen string `json:"admin_listen"`
 	AdminToken  string `json:"admin_token"`
 
-	Upstream      string `json:"upstream"`        // backend URL (or set static_dir)
-	StaticDir     string `json:"static_dir"`      // directory to serve instead of an upstream
-	StaticCacheMB int    `json:"static_cache_mb"` // compressed-asset memory budget (default 64)
-	CacheMB       int    `json:"cache_mb"`        // upstream response cache (default 64, -1 = off)
-	Beacon        bool   `json:"beacon"`          // upstream pages include <script src="/.antibot/b.js" defer> (static_dir: automatic)
+	Upstream      string `json:"upstream"`
+	StaticDir     string `json:"static_dir"`
+	StaticCacheMB int    `json:"static_cache_mb"`
+	CacheMB       int    `json:"cache_mb"`
+	Beacon        bool   `json:"beacon"`
 
-	DataDir string `json:"data_dir"` // db, secret, caches
+	DataDir string `json:"data_dir"`
 	TLS     struct {
 		CertFile      string   `json:"cert_file"`
 		KeyFile       string   `json:"key_file"`

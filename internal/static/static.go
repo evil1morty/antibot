@@ -1,6 +1,3 @@
-// Package static serves a site directory: no directory listings, ETags on
-// every file (so revisits get 304s), and text assets compressed once per
-// file version (brotli and gzip) and kept in memory within a byte budget.
 package static
 
 import (
@@ -22,7 +19,6 @@ import (
 	"github.com/andybalholm/brotli"
 )
 
-// Files larger than this are served uncompressed (streamed from disk).
 const maxCompress = 8 << 20
 
 var compressible = map[string]bool{
@@ -34,22 +30,19 @@ var compressible = map[string]bool{
 type entry struct {
 	mod    time.Time
 	size   int64
-	inj    string // injection this entry was built with
+	inj    string
 	ctype  string
-	raw    []byte // identity body, kept only when HTML was injected
-	gz, br []byte // nil: not worth compressing
+	raw    []byte
+	gz, br []byte
 }
 
 func (e *entry) bytes() int64 { return int64(len(e.gz) + len(e.br) + len(e.raw)) }
 
-// Options configures a Handler.
 type Options struct {
-	// Inject returns snippets added to every HTML page: head goes before
-	// </head>, body before the last </body>. It runs per request, so keep it cheap.
+	// Inject runs per request, so keep it cheap.
 	Inject func() (head, body string)
 }
 
-// Handler serves root. Safe for concurrent use.
 type Handler struct {
 	fs     http.FileSystem
 	files  http.Handler
@@ -62,14 +55,12 @@ type Handler struct {
 	inflight map[string]chan struct{}
 }
 
-// New serves dir, keeping at most budget bytes of compressed bodies.
 func New(dir string, budget int64, opt Options) *Handler {
 	fs := noListing{http.Dir(dir)}
 	return &Handler{fs: fs, files: http.FileServer(fs), budget: budget, opt: opt,
 		cache: map[string]*entry{}, inflight: map[string]chan struct{}{}}
 }
 
-// noListing hides directories without an index.html (no file listings).
 type noListing struct{ fs http.FileSystem }
 
 func (n noListing) Open(name string) (http.File, error) {
@@ -116,8 +107,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.files.ServeHTTP(w, r)
 		return
 	}
-	// Weak validator from size+mtime: cheap, and lets FileServer answer
-	// If-None-Match with 304.
+	// Size+mtime validator: cheap, and lets FileServer answer If-None-Match with 304.
 	tag := fmt.Sprintf(`"%x-%x`, st.Size(), st.ModTime().UnixNano())
 	ext := strings.ToLower(filepath.Ext(name))
 	inj := ""
@@ -145,7 +135,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		body = e.br
 	case e != nil && e.gz != nil && (enc == "gzip" || enc == "br"):
 		body, enc = e.gz, "gzip"
-	case e != nil && e.raw != nil: // injected HTML, identity
+	case e != nil && e.raw != nil:
 		body, enc = e.raw, ""
 	default:
 		w.Header().Set("ETag", tag+`"`)
@@ -161,7 +151,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, name, st.ModTime(), bytes.NewReader(body))
 }
 
-// pickEncoding prefers br, then gzip; "q=0" excludes a coding.
 func pickEncoding(ae string) string {
 	br, gz := false, false
 	for _, part := range strings.Split(strings.ToLower(ae), ",") {
@@ -185,8 +174,6 @@ func pickEncoding(ae string) string {
 	return ""
 }
 
-// entry returns the compressed forms of name for its current version,
-// compressing once (concurrent requests wait for the first).
 func (h *Handler) entry(name string, st os.FileInfo, inj string) *entry {
 	for {
 		h.mu.Lock()
@@ -268,8 +255,6 @@ func (h *Handler) build(name string, st os.FileInfo, inj string) *entry {
 	return e
 }
 
-// injectHTML puts head before the first </head> (or at the start) and body
-// before the last </body> (or at the end), case-insensitively.
 func injectHTML(page []byte, head, body string) []byte {
 	low := bytes.ToLower(page)
 	out := make([]byte, 0, len(page)+len(head)+len(body))

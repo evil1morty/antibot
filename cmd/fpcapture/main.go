@@ -1,6 +1,4 @@
-// Command fpcapture is a TLS server that appends each client's JA4, JA3,
-// HTTP/2 fingerprint and header order, labelled by ?label=, to records.jsonl.
-// It shares the proxy's fp package, so captures match production.
+// fpcapture shares the proxy's fp package, so captures match production.
 package main
 
 import (
@@ -88,8 +86,6 @@ func (l listener) Accept() (net.Conn, error) {
 
 type ctxKey struct{}
 
-// certs creates a throwaway CA (written to dir/ca.pem for browsers to
-// trust) and a leaf for capture.test.
 func certs(dir string) (tls.Certificate, error) {
 	caKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {

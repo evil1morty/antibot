@@ -1,4 +1,3 @@
-// Package ratelimit provides per-key token buckets and a penalty box.
 package ratelimit
 
 import (
@@ -11,7 +10,6 @@ type bucket struct {
 	last   time.Time
 }
 
-// Limiter is a token bucket per key.
 type Limiter struct {
 	rate, burst float64
 
@@ -20,12 +18,10 @@ type Limiter struct {
 	lastSweep time.Time // inline sweeps (map full) at most once a second
 }
 
-// New allows rate events/second with the given burst per key.
 func New(rate float64, burst int) *Limiter {
 	return &Limiter{rate: rate, burst: float64(burst), m: map[string]*bucket{}}
 }
 
-// Allow takes one token for key.
 func (l *Limiter) Allow(key string) bool {
 	if l.rate <= 0 {
 		return true
@@ -57,10 +53,9 @@ func (l *Limiter) Allow(key string) bool {
 	return true
 }
 
-// maxKeys bounds the bucket map (~100 B each).
+// Memory bound: ~100 B per bucket.
 const maxKeys = 1 << 19
 
-// Sweep drops buckets that have refilled completely.
 func (l *Limiter) Sweep() {
 	if l.rate <= 0 {
 		return
@@ -81,7 +76,6 @@ func (l *Limiter) sweepLocked(now time.Time) {
 	}
 }
 
-// Penalty counts failures per key and bans a key for a while after too many.
 type Penalty struct {
 	max int
 	ban time.Duration
@@ -91,12 +85,10 @@ type Penalty struct {
 	until map[string]time.Time
 }
 
-// NewPenalty bans a key for ban after max failures.
 func NewPenalty(max int, ban time.Duration) *Penalty {
 	return &Penalty{max: max, ban: ban, fails: map[string]int{}, until: map[string]time.Time{}}
 }
 
-// Fail records a failure; it returns true if the key is now banned.
 func (p *Penalty) Fail(key string) bool {
 	if p.max <= 0 {
 		return false
@@ -115,11 +107,9 @@ func (p *Penalty) Fail(key string) bool {
 	return false
 }
 
-// Ban bans key for the default duration; see BanFor.
 func (p *Penalty) Ban(key string) bool { return p.BanFor(key, 0) }
 
-// BanFor bans key for ttl (0 means the default), keeping any longer ban. It
-// reports whether the ban is new, so callers persist each ban only once.
+// Keeps any longer ban; reports whether the ban is new, so callers persist each ban only once.
 func (p *Penalty) BanFor(key string, ttl time.Duration) bool {
 	if ttl <= 0 {
 		ttl = p.ban
@@ -137,7 +127,7 @@ func (p *Penalty) BanFor(key string, ttl time.Duration) bool {
 	return !ok || now.After(t)
 }
 
-// Adopt copies o's active bans (settings reloads must not unban anyone).
+// Settings reloads must not unban anyone.
 func (p *Penalty) Adopt(o *Penalty) {
 	if o == nil || o == p {
 		return
@@ -158,7 +148,6 @@ func (p *Penalty) Adopt(o *Penalty) {
 	p.mu.Unlock()
 }
 
-// Banned reports whether key is in the penalty box.
 func (p *Penalty) Banned(key string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -173,7 +162,6 @@ func (p *Penalty) Banned(key string) bool {
 	return true
 }
 
-// Sweep clears expired bans and resets failure counts (call periodically).
 func (p *Penalty) Sweep() {
 	now := time.Now()
 	p.mu.Lock()
@@ -186,14 +174,12 @@ func (p *Penalty) Sweep() {
 	p.mu.Unlock()
 }
 
-// Count returns the number of banned keys.
 func (p *Penalty) Count() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return len(p.until)
 }
 
-// Counter counts events per key in fixed windows (behaviour detection).
 type Counter struct {
 	mu sync.Mutex
 	m  map[string]*window
@@ -204,8 +190,7 @@ type window struct {
 	n     int
 }
 
-// Hit records one event; it returns true exactly when the count within the
-// current window reaches max.
+// True exactly once per window, when the count reaches max.
 func (c *Counter) Hit(key string, win time.Duration, max int) bool {
 	if max <= 0 || win <= 0 {
 		return false
@@ -228,7 +213,6 @@ func (c *Counter) Hit(key string, win time.Duration, max int) bool {
 	return w.n == max
 }
 
-// Sweep drops windows older than win.
 func (c *Counter) Sweep(win time.Duration) {
 	cut := time.Now().Add(-win)
 	c.mu.Lock()
@@ -240,7 +224,6 @@ func (c *Counter) Sweep(win time.Duration) {
 	c.mu.Unlock()
 }
 
-// Unban removes key from the penalty box.
 func (p *Penalty) Unban(key string) {
 	p.mu.Lock()
 	delete(p.until, key)

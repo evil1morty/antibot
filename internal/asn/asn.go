@@ -1,5 +1,3 @@
-// Package asn maps IPs to autonomous systems (from asn_ranges) and scores
-// them from asn_scores and asn_name_rules.
 package asn
 
 import (
@@ -12,7 +10,6 @@ import (
 	"github.com/evil1morty/antibot/internal/ipset"
 )
 
-// Info is the AS an address belongs to.
 type Info struct {
 	ASN      int    `json:"asn"`
 	CC       string `json:"cc"`
@@ -20,15 +17,14 @@ type Info struct {
 	Score    int    `json:"score"`
 	Category string `json:"category,omitempty"`
 	Reason   string `json:"reason,omitempty"`
-	// Mobile marks a carrier network (asn_name_rules category "mobile"):
-	// thousands of phones share one CGNAT IPv4, so bans there must be short.
+	// Carrier network: thousands of phones share one CGNAT IPv4, so bans there must be short.
 	Mobile bool `json:"mobile,omitempty"`
 }
 
 type row struct {
 	r   ipset.Range
 	asn uint32
-	org uint32 // index into orgs
+	org uint32
 	cc  [2]byte
 }
 
@@ -38,7 +34,6 @@ type scored struct {
 	reason   string
 }
 
-// Index is immutable once loaded.
 type Index struct {
 	rows   []row
 	orgs   []string
@@ -46,7 +41,6 @@ type Index struct {
 	mobile map[int]bool
 }
 
-// Load reads asn_ranges, asn_scores and asn_name_rules.
 func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	x := &Index{scores: map[int]scored{}}
 	orgID := map[string]uint32{}
@@ -84,7 +78,7 @@ func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	// Nested ranges would hide addresses after an inner range from the
 	// binary search, so flatten them (inner range wins).
 	x.rows = ipset.Flatten(x.rows, func(r *row) *ipset.Range { return &r.r })
-	// Explicit ASN scores (max per ASN).
+
 	srs, err := db.QueryContext(ctx, "SELECT asn, category, score, feed FROM asn_scores")
 	if err != nil {
 		return nil, err
@@ -102,7 +96,6 @@ func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	}
 	srs.Close()
 
-	// Name rules, evaluated once per organisation.
 	type nameRule struct {
 		re       *regexp.Regexp
 		category string
@@ -156,7 +149,6 @@ func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	return x, nil
 }
 
-// Lookup returns the AS for a (ASN 0 when unknown).
 func (x *Index) Lookup(a netip.Addr) Info {
 	if x == nil || len(x.rows) == 0 || !a.IsValid() {
 		return Info{}
@@ -183,7 +175,6 @@ func (x *Index) Lookup(a netip.Addr) Info {
 	return in
 }
 
-// Len is the number of ranges.
 func (x *Index) Len() int {
 	if x == nil {
 		return 0

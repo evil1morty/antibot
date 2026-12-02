@@ -11,15 +11,11 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// ListenControl enables TCP_SAVE_SYN on the listening socket so the kernel
-// keeps each client's SYN (IP + TCP headers) for fingerprinting. Use it as
-// net.ListenConfig.Control.
 func ListenControl(_, _ string, c syscall.RawConn) error {
 	var serr error
 	if err := c.Control(func(fd uintptr) {
 		serr = unix.SetsockoptInt(int(fd), unix.IPPROTO_TCP, unix.TCP_SAVE_SYN, 1)
-		// SO_REUSEPORT: a new binary can bind while the old one drains
-		// (zero-downtime upgrade; the kernel only allows the same user).
+		// SO_REUSEPORT lets a new binary bind while the old one drains (same user only).
 		if serr == nil {
 			serr = unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEPORT, 1)
 		}
@@ -29,8 +25,7 @@ func ListenControl(_, _ string, c syscall.RawConn) error {
 	return serr
 }
 
-// savedSYN returns the SYN headers the kernel saved for an accepted
-// connection (nil if unavailable). The kernel hands it out only once.
+// The kernel hands out the saved SYN only once.
 func savedSYN(c net.Conn) []byte {
 	tc, ok := c.(*net.TCPConn)
 	if !ok {
@@ -54,10 +49,8 @@ func savedSYN(c net.Conn) []byte {
 	return out
 }
 
-// SYNCaptureSupported reports whether this build can capture SYNs.
 const SYNCaptureSupported = true
 
-// tcpRTT is the kernel's smoothed round-trip time for c (TCP_INFO).
 func tcpRTT(c net.Conn) time.Duration {
 	tc, ok := c.(*net.TCPConn)
 	if !ok {

@@ -1,6 +1,5 @@
-// Package gpu learns which GPU vendor and OS produce each WebGL pixel hash.
-// The hash depends on hardware, driver and OS, unlike the easily faked
-// renderer string, so a claim contradicting an established hash is a lie.
+// A WebGL pixel hash depends on hardware, driver and OS, unlike the easily
+// faked renderer string, so a claim contradicting an established hash is a lie.
 package gpu
 
 import (
@@ -11,8 +10,7 @@ import (
 	"time"
 )
 
-// Vendor maps a WebGL renderer string to a vendor family ("" = unknown,
-// including Firefox resistFingerprinting's generic "Mozilla").
+// Firefox resistFingerprinting's generic "Mozilla" renderer stays unknown ("").
 func Vendor(renderer string) string {
 	r := strings.ToLower(renderer)
 	for _, v := range []struct{ name, keys string }{
@@ -35,21 +33,16 @@ func Vendor(renderer string) string {
 	return ""
 }
 
-// stat is what clean passes established for one hash.
 type stat struct {
-	vendors map[string]int // distinct networks per vendor
-	oses    map[string]int // distinct networks per OS
+	vendors map[string]int
+	oses    map[string]int
 }
 
-// Index is an immutable snapshot of established hashes.
 type Index struct {
 	hashes     map[string]*stat
 	minSources int
 }
 
-// Verdict reports whether vendor or os contradicts what hash is known for.
-// A hash counts as known for a value when at least minSources distinct
-// networks saw it and 90% of them agree.
 func (x *Index) Verdict(hash, vendor, os string) (vendorMismatch, osMismatch bool) {
 	if x == nil || hash == "" {
 		return false, false
@@ -75,19 +68,15 @@ func contradicts(seen map[string]int, claim string, min int) bool {
 	return top >= min && top*10 >= total*9 && topName != claim
 }
 
-// Store records passes and serves the current Index.
 type Store struct {
 	db  *sql.DB
 	idx atomic.Pointer[Index]
 }
 
-// NewStore returns a Store backed by db.
 func NewStore(db *sql.DB) *Store { return &Store{db: db} }
 
-// Index returns the current snapshot (nil before the first Reload).
 func (s *Store) Index() *Index { return s.idx.Load() }
 
-// Record notes one clean challenge pass from network prefix.
 func (s *Store) Record(ctx context.Context, hash, vendor, os, prefix string) error {
 	if hash == "" || vendor == "" || os == "" || prefix == "" {
 		return nil
@@ -112,8 +101,6 @@ func (s *Store) Record(ctx context.Context, hash, vendor, os, prefix string) err
 	return tx.Commit()
 }
 
-// Reload rebuilds the Index from hashes seen from at least minSources
-// networks.
 func (s *Store) Reload(ctx context.Context, minSources int) error {
 	if minSources < 1 {
 		minSources = 1
@@ -145,7 +132,6 @@ func (s *Store) Reload(ctx context.Context, minSources int) error {
 	return nil
 }
 
-// Learned is one established row, for the admin API.
 type Learned struct {
 	Hash     string `json:"hash"`
 	Vendor   string `json:"vendor"`
@@ -155,7 +141,6 @@ type Learned struct {
 	LastSeen string `json:"last_seen"`
 }
 
-// Top lists the most widely seen hashes.
 func (s *Store) Top(ctx context.Context, limit int) ([]Learned, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT hash, vendor, os, sources, passes, last_seen FROM gpu_hashes
 		ORDER BY sources DESC, passes DESC LIMIT ?`, limit)
@@ -174,7 +159,6 @@ func (s *Store) Top(ctx context.Context, limit int) ([]Learned, error) {
 	return out, rows.Err()
 }
 
-// Prune forgets single-network hashes not seen for 60 days.
 func (s *Store) Prune(ctx context.Context) error {
 	cut := time.Now().Add(-60 * 24 * time.Hour).UTC().Format(time.RFC3339)
 	if _, err := s.db.ExecContext(ctx, "DELETE FROM gpu_hashes WHERE sources < 2 AND last_seen < ?", cut); err != nil {

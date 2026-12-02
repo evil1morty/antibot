@@ -149,7 +149,7 @@ func TestFromRaw(t *testing.T) {
 	if full != want.Full || stable != want.Stable {
 		t.Fatalf("FromRaw: %s / %s, want %s / %s", full, stable, want.Full, want.Stable)
 	}
-	// Missing ALPN characters are repaired.
+
 	if f, _, err := FromRaw("t13d3110_002f,0035_000a,000d_0403"); err != nil || f[:10] != "t13d311000" {
 		t.Fatalf("repair: %s %v", f, err)
 	}
@@ -176,8 +176,7 @@ func TestH2GreaseStripped(t *testing.T) {
 	}
 }
 
-// Stable JA4 matches across resumption for real hellos: Firefox swaps
-// session_ticket (0x0023) for PSK (0x0029), Chrome keeps 0x0023 and adds 0x0029.
+// Resuming, Firefox swaps session_ticket (0x0023) for PSK (0x0029); Chrome keeps 0x0023 and adds 0x0029.
 func TestStableAcrossResumption(t *testing.T) {
 	mk := func(exts ...uint16) Hello {
 		return Hello{Versions: []uint16{0x0304, 0x0303}, Ciphers: []uint16{0x1301, 0x1303, 0x1302, 0xc02b},

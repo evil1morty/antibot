@@ -133,7 +133,6 @@ func TestJA3erTruncated(t *testing.T) {
 	}
 }
 
-// A "partial" curl-impersonate profile must yield the JA4 of a real Chrome.
 func TestPartialSignatureInference(t *testing.T) {
 	body := []byte(`
 browser: {name: chrome, os: win10, version: "152"}
@@ -227,7 +226,6 @@ func TestEmbedRecordings(t *testing.T) {
 	}
 }
 
-// Every published row's JA4 must be reproducible from its JA4_r.
 func TestPublishedSeedsConsistent(t *testing.T) {
 	var f Fetcher
 	got, err := f.Get(context.Background(), "embed://published.jsonl", "", "")

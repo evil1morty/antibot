@@ -1,184 +1,250 @@
-# antibot
+<p align="center">
+  <img src="docs/banner.svg" alt="antibot: self-hosted bot protection for your website" width="100%">
+</p>
 
-A self-hosted bot filter for your website. antibot is a reverse proxy written
-in Go: it terminates TLS itself, fingerprints every connection (TLS, HTTP/2,
-TCP), checks it against real browsers and reputation data, and sends anything
-it isn't sure about through an invisible browser check. No third-party
-service, one binary and one SQLite file.
+<p align="center">
+  <a href="https://github.com/evil1morty/antibot/actions/workflows/ci.yml"><img src="https://github.com/evil1morty/antibot/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+  <img src="https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white" alt="Go 1.26">
+  <img src="https://img.shields.io/badge/rules-SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/single-binary-6E56CF" alt="single binary">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e" alt="MIT"></a>
+</p>
 
-It was built to replace Cloudflare's bot protection on a personal site, so it
-is tuned for "never bother a real visitor" first and "stop scrapers, scanners
-and AI crawlers" second.
+<p align="center">
+  <b>Keep scrapers, scanners and AI crawlers off your site without sending your visitors to a third party.</b><br>
+  antibot sits in front of your website, fingerprints every connection, knows what real browsers look like,<br>
+  and quietly checks everyone else. Real visitors pass once and never notice.
+</p>
 
-## What it does
+<p align="center">
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-what-it-looks-at">What it looks at</a> ·
+  <a href="#-configuration">Configuration</a> ·
+  <a href="#-deploying">Deploying</a>
+</p>
 
-**Network fingerprints**, computed from the raw connection before any HTTP:
+---
 
-- JA4 and JA3 from the TLS ClientHello, plus a stable JA4 that survives session resumption
-- HTTP/2 fingerprint (SETTINGS, WINDOW_UPDATE, PRIORITY, pseudo-header and header order)
-- TCP SYN fingerprint (JA4T, p0f, Satori) and TCP-vs-TLS round-trip time, on Linux
-- cross-checks: does the TLS stack match the browser the User-Agent claims,
-  the HTTP/2 stack match the TLS stack, the operating system match the TCP stack?
+## ✨ Why antibot
 
-**Ground truth.** The allowlist is seeded from recordings of real Chrome,
-Firefox, Edge, Brave, Opera and Vivaldi releases (`tools/recorder`) and learns
-new browser versions as real visitors pass the check. Impersonation libraries
-(curl_cffi, tls-client, rnet and others) are recorded the same way, so
-near-copies are recognised. Safari can't be recorded on Linux, so its
-fingerprints come from public real-device captures, cross-checked across
-sources (`seeds/published.jsonl`).
+Most bot protection lives in a CDN you don't control. antibot is the same idea as one
+Go binary you run yourself. Because it terminates TLS on its own, it sees everything a
+CDN sees: the TLS handshake, the HTTP/2 framing and, on Linux, the TCP SYN. It checks
+all of that against recordings of real browsers and millions of reputation records,
+then sends anything it isn't sure about through a one-second invisible check.
 
-**Bots.** About 5,000 User-Agent patterns from public catalogues, with a policy
-per category (search engine, AI crawler, SEO tool, link preview…). Search
-engines and link-preview bots are verified by published IP ranges, ASN or
-reverse DNS, so a fake "Googlebot" is caught. Bots that can't be verified share
-a small global budget.
+It was built to replace Cloudflare's bot protection on a personal site, so the defaults
+favour **never bothering a real visitor** over blocking everything.
 
-**IP intelligence.** About 130 public feeds (abuse lists, scanners, Tor, VPN
-and proxy exits, datacenters, cloud ranges, optional CrowdSec), IP→ASN, ASN
-reputation and IP→country: around 3.4 million ranges in memory.
+<p align="center">
+  <img src="docs/challenge.png" alt="The check visitors see for about a second" width="640"><br>
+  <sub>What a visitor sees, for about a second, once a day.</sub>
+</p>
 
-**The browser check**, an invisible page that runs once per visitor (about a
-second):
+## 📊 At a glance
 
-- proof-of-work in a Web Worker, harder for riskier requests
-- a per-request probe program derived from a server secret, so a recorded
-  answer can't be replayed
-- about 70 checks scored on the server: automation (CDP, WebDriver,
-  ChromeDriver, Playwright, injected code), patched browser APIs, and a
-  User-Agent that lies about the browser, OS or hardware (JS engine, fonts,
-  GPU, platform APIs, worker vs page, time zone)
-- WebGL pixel hashing: software renderers draw a fixed scene identically
-  everywhere, so a server browser claiming a real GPU is caught; real GPU
-  hashes are learned from clean visits
-- visitors who trip only weak signals get a "Continue" button, never a dead end
+<table>
+  <tr>
+    <td align="center" width="25%"><h2>3.45 M</h2>IP ranges from 173 lists</td>
+    <td align="center" width="25%"><h2>1.1 M</h2>country ranges</td>
+    <td align="center" width="25%"><h2>580 K</h2>ASN ranges</td>
+    <td align="center" width="25%"><h2>7,174</h2>known bots</td>
+  </tr>
+  <tr>
+    <td align="center"><h2>13,271</h2>known TLS and TCP fingerprints</td>
+    <td align="center"><h2>128</h2>scored signals</td>
+    <td align="center"><h2>74</h2>in-browser checks</td>
+    <td align="center"><h2>525</h2>trap paths</td>
+  </tr>
+  <tr>
+    <td align="center"><h2>5.1 M</h2>database rows in 33 tables</td>
+    <td align="center"><h2>216</h2>feed sources</td>
+    <td align="center"><h2>185 MB</h2>memory, everything loaded</td>
+    <td align="center"><h2>85</h2>tests, plus 5 fuzzers</td>
+  </tr>
+</table>
 
-**After the check.** A clearance cookie bound to the client's TLS/HTTP-2 stack
-and network. Static pages carry a small beacon, so a cookie copied into a
-script is revoked after a few page views, and so is a client that reads faster
-than a person can. Hidden honeypot links and trap paths (`/.env`,
-`/wp-login.php`, SQL injection, path traversal…) ban scanners.
+<sub>Measured on a fresh install after one <code>feeds update</code>. Every rule and number above lives in SQLite and can be edited.</sub>
 
-**Serving.** A reverse proxy with pooled upstream connections and a
-conservative response cache, or a static directory with brotli/gzip, ETags and
-security headers. Let's Encrypt, TLS session resumption across restarts,
-per-client connection limits, and banned IPs dropped before the TLS handshake.
+## 🧭 How a request is decided
 
-**Operations.** Every rule, weight, threshold and feed lives in SQLite and is
-reloaded within five seconds. Observe mode logs what would happen without
-blocking anything. An admin API shows decisions, explains any IP or
-User-Agent, and exports a blocklist.
-
-## How a request is decided
-
+```mermaid
+flowchart LR
+    A([visitor]) --> B[TLS, HTTP/2, TCP<br/>fingerprints]
+    B --> C{gate}
+    C -- "ban, trap, honeypot" --> X[deny]
+    C -- "allowlisted IP" --> OK[admit]
+    C --> D{identify}
+    D -- "verified bot" --> OK
+    D -- "denied bot" --> X
+    D --> E[score<br/>fingerprints, consistency,<br/>reputation]
+    E -- "valid clearance" --> OK
+    E -- "score over deny_at" --> X
+    E --> F[invisible check]
+    F -- pass --> OK
+    F -- "weak signals only" --> G[Continue button] --> OK
+    F -- fail --> X
 ```
-TLS handshake ── fingerprints (JA4, HTTP/2, TCP) ──┐
-                                                    ▼
- gate        IP allow/deny, honeypot, traps, bans, rate limit, country rules
- identify    User-Agent rules, bot catalogue (verified bots are admitted)
- score       passive fingerprints, known clients, header order, UA consistency,
-             TLS version history, proxy hints, IP/ASN reputation
- conclude    valid clearance  → admit
-             score ≥ deny_at  → deny (soft signals alone never deny)
-             otherwise        → browser check
-```
 
-## Quick start
+## 🔍 What it looks at
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🔐 Network fingerprints</h3>
+      JA4 and JA3 from the TLS handshake, the HTTP/2 fingerprint (settings, window, priority,
+      header order) and the TCP SYN (JA4T, p0f, Satori). A client claiming to be Chrome has to
+      look like Chrome on every layer at once.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧪 Real-browser ground truth</h3>
+      Chrome 113 to 160, every Firefox from 78 to 161, Edge, Brave, Opera and Vivaldi, recorded
+      against our own capture server. Safari from public real-device captures. New versions are
+      learned automatically as real visitors pass.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🤖 Bots, good and bad</h3>
+      About 7,000 catalogued bots with a policy per category. Googlebot, Bingbot and link
+      previews are verified by IP range, ASN or reverse DNS, so a fake "Googlebot" gets caught.
+      AI crawlers and SEO tools are denied by default.
+    </td>
+    <td valign="top">
+      <h3>🌍 IP intelligence</h3>
+      Abuse lists, scanners, Tor, VPN and proxy exits, datacenters and clouds, ASN reputation,
+      country rules and optional CrowdSec. Mobile carriers get short bans so one bot can't lock
+      out a whole carrier NAT.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🧩 The invisible check</h3>
+      Proof-of-work in a Web Worker, a per-request probe the server can verify, and 74 checks
+      scored on the server: automation (CDP, WebDriver, Playwright), patched browser APIs, and a
+      User-Agent that lies about its engine, OS, fonts or hardware.
+    </td>
+    <td valign="top">
+      <h3>🎨 Pixel truth</h3>
+      A fixed WebGL scene is hashed. Software renderers draw it the same everywhere, so a server
+      browser claiming a real GPU is caught, and real GPU hashes are learned from clean visits.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🍪 After the check</h3>
+      A clearance cookie bound to the browser's TLS stack and network. A beacon on every page
+      revokes cookies copied into scripts, reading-pace limits stop crawlers, and hidden honeypot
+      links and trap paths ban scanners.
+    </td>
+    <td valign="top">
+      <h3>⚡ Serving</h3>
+      Reverse proxy with pooled connections and a careful cache, or a static folder with brotli,
+      ETags and security headers. Let's Encrypt, session resumption across restarts, and banned
+      IPs dropped before the TLS handshake.
+    </td>
+  </tr>
+</table>
+
+## 🚀 Quick start
 
 ```sh
 go build -o antibot ./cmd/antibot
-cp antibot.example.json antibot.json   # set upstream or static_dir, and TLS
+cp antibot.example.json antibot.json         # point it at your upstream or a static folder
+./antibot -config antibot.json feeds update  # first download, about two minutes
 ./antibot -config antibot.json
 ```
 
-The first start creates `data/antibot.db` (rules and defaults) and
-`data/secret.key`. Download the feeds once (about two minutes); after that they
-refresh in the background:
+antibot starts in **observe** mode: it logs every decision and blocks nothing. Watch it
+for a day, then switch it on:
 
 ```sh
-./antibot -config antibot.json feeds update
+curl '127.0.0.1:9090/events?limit=20'                    # what would have happened
+curl -X PUT --data enforce 127.0.0.1:9090/settings/mode  # enforce
 ```
 
-antibot starts in **observe** mode: it logs every decision and blocks nothing.
-Watch the decisions for a while, then enforce:
+## ⚙️ Configuration
 
-```sh
-curl '127.0.0.1:9090/events?limit=20'
-curl -X PUT --data enforce 127.0.0.1:9090/settings/mode
-```
+`antibot.json` holds only what is needed to start. Everything else lives in
+`data/antibot.db` and is reloaded within five seconds of a change.
 
-## Configuration
-
-`antibot.json` holds what is needed to start; everything else is in the database.
+<details>
+<summary><b>antibot.json</b></summary>
+<br>
 
 | Key | Meaning |
 |---|---|
 | `listen` | HTTPS address, default `:443` |
-| `http_listen` | HTTP address for redirects and ACME, e.g. `:80` (empty = off) |
-| `admin_listen` | admin API, e.g. `127.0.0.1:9090`; a non-loopback address requires `admin_token` |
+| `http_listen` | HTTP address for redirects and Let's Encrypt, e.g. `:80` |
+| `admin_listen` | admin API, e.g. `127.0.0.1:9090` (a public address needs `admin_token`) |
 | `admin_token` | bearer token for the admin API |
-| `upstream` | backend URL to proxy to, **or** |
-| `static_dir` | a directory to serve directly |
-| `cache_mb` | upstream response cache, default 64, `-1` = off |
+| `upstream` or `static_dir` | proxy to a backend, or serve a folder |
+| `cache_mb` | upstream response cache, default 64, `-1` turns it off |
 | `static_cache_mb` | memory for compressed static files, default 64 |
-| `beacon` | `true` if your upstream pages include `<script src="/.antibot/b.js" defer></script>` (static mode injects it) |
+| `beacon` | `true` if your upstream pages include `<script src="/.antibot/b.js" defer></script>` |
 | `data_dir` | database, secret and certificates, default `data` |
-| `tls.autocert_hosts`, `tls.autocert_email` | Let's Encrypt (needs `http_listen: ":80"`) |
+| `tls.autocert_hosts` | domains for Let's Encrypt (needs `http_listen: ":80"`) |
 | `tls.cert_file`, `tls.key_file` | your own certificate |
-| `tls.self_signed` | development only |
 
-### Rules and settings
+</details>
 
-Edit `data/antibot.db` with any SQLite tool, or use the admin API. The tables
-you are most likely to touch:
+<details>
+<summary><b>Rules and settings</b></summary>
+<br>
 
-| Table | Purpose |
+| Table | What it holds |
 |---|---|
-| `settings` | mode, thresholds, challenge difficulty, clearance lifetime, rate limits, robots.txt, honeypot path… (each row has a `note`) |
-| `weights` | score per signal; `0` disables a check, `soft` marks signals that may challenge but never deny |
-| `ip_rules` | manual allow/deny by IP or CIDR, plus bans antibot persisted |
-| `bot_policy`, `bot_overrides` | what to do with each bot category, or with one specific bot |
-| `exempt_paths`, `trap_paths` | paths that skip the check; paths that ban whoever requests them |
+| `settings` | 47 settings: mode, thresholds, difficulty, clearance, rate limits, robots.txt, honeypot. Each has a note. |
+| `weights` | 128 signals. `0` turns one off; `soft` means it can challenge but never deny. |
+| `ip_rules` | manual allow and deny by IP or CIDR, plus bans antibot saved |
+| `bot_policy`, `bot_overrides` | what to do per bot category (40 of them) or per bot |
+| `exempt_paths`, `trap_paths` | paths that skip the check, paths that ban |
 | `country_rules` | deny or score a country |
-| `feeds` | every data source: URL, format, category, score, refresh interval |
+| `feeds` | every data source with its URL, format, category, score and refresh interval |
 | `allowlist` | real-browser fingerprints, recorded or learned |
 
-The settings that matter most: `mode` (`observe` or `enforce`), `deny_at`
-(100), `clearance_hours` (24), `challenge_difficulty` (16 bits), `rate_rps` and
-`rate_burst` (10 and 60 per client), `admit_on_fingerprint` (0: everyone takes
-the check once), `honeypot_path`, `robots_txt` and `site_name`.
+The ones you will touch first: `mode`, `deny_at` (100), `clearance_hours` (24),
+`challenge_difficulty` (16), `rate_rps` and `rate_burst` (10 and 60), `honeypot_path`,
+`robots_txt` and `site_name`.
 
-### Admin API
+</details>
 
-Listens on `admin_listen`; send `Authorization: Bearer <admin_token>` if one is set.
+<details>
+<summary><b>Admin API</b></summary>
+<br>
+
+Send `Authorization: Bearer <admin_token>` when a token is set.
 
 | Endpoint | |
 |---|---|
 | `GET /stats` | counters and dataset sizes |
-| `GET /events?limit=&action=` | recent decisions with reasons |
+| `GET /events?limit=&action=` | recent decisions and their reasons |
 | `GET /lookup?ip=&ua=` | how an IP and User-Agent would be judged |
 | `GET /settings`, `PUT /settings/{key}` | read and change settings |
-| `POST /ip-rules`, `POST /ip-rules/remove` | add or remove an IP rule (`{"cidr":"…","action":"deny"}`) |
-| `GET /allowlist`, `GET /unlisted`, `POST /allowlist/promote`, `POST /allowlist/remove` | browser fingerprints |
-| `GET /feeds`, `POST /feeds/update` | feed status; refresh now |
+| `POST /ip-rules`, `POST /ip-rules/remove` | `{"cidr":"203.0.113.0/24","action":"deny"}` |
+| `GET /allowlist`, `GET /unlisted` | browser fingerprints, known and unknown |
+| `POST /allowlist/promote`, `POST /allowlist/remove` | edit the allowlist |
+| `GET /feeds`, `POST /feeds/update` | feed status, refresh now |
 | `GET /gpu` | learned GPU pixel hashes |
-| `GET /export/blocklist.txt` | current bans, one CIDR per line |
-| `POST /reload` | reload the rules now |
+| `GET /export/blocklist.txt` | current bans, one per line |
+| `POST /reload` | reload rules now |
 
-Your backend receives the verdict as request headers (`X-Antibot-Action`,
-`-Score`, `-Reasons`, `-Ja4`, `-H2`, `-Asn`, `-Country` and more). Headers
-with those names sent by the client are removed first.
+Your backend receives the verdict as request headers: `X-Antibot-Action`, `-Score`,
+`-Reasons`, `-Ja4`, `-H2`, `-Asn`, `-Country` and more. Copies sent by the client are removed.
 
-## Deploying
+</details>
 
-- Run antibot **directly on the public interface**. Behind a load balancer or
-  CDN it sees the balancer's TLS and IP, not the visitor's.
-- Linux is recommended: TCP fingerprinting and zero-downtime upgrades
-  (`SO_REUSEPORT`: start the new binary, then stop the old one) are Linux-only.
-- Memory: about 200 MB with all feeds loaded. On a small VPS set
-  `GOMEMLIMIT=256MiB`.
+## 🛰️ Deploying
 
-A minimal systemd unit:
+- Put antibot **directly on the public interface**. Behind a CDN or load balancer it
+  would see their TLS and IP instead of your visitors'.
+- Linux is the best fit: TCP fingerprinting and zero-downtime upgrades (`SO_REUSEPORT`)
+  need it.
+- On a small VPS, set `GOMEMLIMIT=256MiB`.
+
+<details>
+<summary><b>systemd unit</b></summary>
+<br>
 
 ```ini
 [Unit]
@@ -197,45 +263,41 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-## Limits
+</details>
 
-- A real browser driven by well-hidden automation can still pass; rate limits,
-  pacing checks and IP reputation are the backstop there.
-- Exact TLS/HTTP-2 copies (curl_cffi and similar) pass the passive checks,
-  which is why every visitor takes the browser check once by default.
-- Corporate TLS-inspecting proxies replace the browser's fingerprint; those
-  visitors take the check and pass it normally.
-- Visitors with JavaScript disabled can't pass the check.
+## 🧱 Limits
 
-## Development
+- A real browser driven by carefully hidden automation can still get through. Rate
+  limits, reading-pace checks and IP reputation are the backstop.
+- Exact TLS and HTTP/2 copies (curl_cffi and friends) pass the passive layers, which is
+  why everyone takes the invisible check once by default.
+- Visitors with JavaScript turned off can't pass the check.
+
+## 🛠️ Development
 
 ```sh
-go test -race ./...                        # unit and end-to-end tests
-go test -fuzz FuzzSniffer ./internal/fp    # also FuzzFromRaw, FuzzParseSYN, FuzzDecodeForms
+go test -race ./...                       # 85 tests, including end-to-end TLS and HTTP/2
+go test -fuzz FuzzSniffer ./internal/fp   # one of 5 fuzz targets
 ```
 
-The end-to-end tests run real TLS and HTTP/2 against the engine. The browser
-checks are regression-tested with submissions captured from real Chrome and
-Firefox, and the probe's JavaScript is executed with Node when it is
-installed. `tools/recorder` records real browsers and client libraries against
-a local capture server to refresh `seeds/recordings.jsonl`.
+Browser checks are regression-tested with submissions captured from real Chrome and
+Firefox, and the challenge JavaScript runs under Node in the tests.
 
 ```
-cmd/antibot         the server and the feeds command
-cmd/fpcapture       capture server used by the recorder
-internal/engine     request pipeline, challenge endpoints, admin API
-internal/challenge  challenge page, tokens, clearance, browser checks
-internal/fp         JA4/JA3 and the HTTP/2 sniffer
-internal/netx       TLS-terminating listener that records fingerprints
-internal/feeds      feed download and parsers
-internal/store      SQLite schema, rules and settings
-internal/...        ipset, iprep, asn, geo, bots, knownfp, allowlist, gpu,
-                    tcpfp, ratelimit, cache, static, ua
+cmd/antibot          server and feeds command
+cmd/fpcapture        capture server for tools/recorder
+internal/engine      request pipeline, challenge endpoints, admin API
+internal/challenge   challenge page, tokens, clearance, browser checks
+internal/fp          JA4, JA3 and the HTTP/2 sniffer
+internal/netx        TLS-terminating listener
+internal/feeds       feed download and parsers
+internal/store       schema, rules and settings
+internal/...         ipset, iprep, asn, geo, bots, knownfp, allowlist, gpu,
+                     tcpfp, ratelimit, cache, static, ua
 ```
 
-## License
+## 📄 License
 
-MIT, see [LICENSE](LICENSE). JA4T (TCP fingerprinting) is under the FoxIO
-License, which permits non-commercial use; see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Feed data is downloaded from
-its publishers under their own licenses.
+MIT, see [LICENSE](LICENSE). JA4T (TCP fingerprinting) falls under the FoxIO License,
+which allows non-commercial use; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Feed data comes from its publishers under their own licenses.

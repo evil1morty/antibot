@@ -1,6 +1,3 @@
-// Package tcpfp fingerprints the client's TCP SYN (Linux TCP_SAVE_SYN) as
-// JA4T plus p0f v3 and Satori matches. The SYN comes from the client's kernel,
-// so a bot copying a browser's TLS and HTTP/2 still shows its real OS.
 package tcpfp
 
 import (
@@ -11,7 +8,6 @@ import (
 	"strings"
 )
 
-// TCP option kinds.
 const (
 	optEOL  = 0
 	optNOP  = 1
@@ -21,27 +17,26 @@ const (
 	optTS   = 8
 )
 
-// SYN is a parsed SYN packet (IP + TCP headers).
 type SYN struct {
 	IPVer      int    `json:"ip_ver"`
 	TTL        int    `json:"ttl"`
 	IPOptLen   int    `json:"ip_opt_len"`
-	TotalLen   int    `json:"total_len"` // IP total length (v4) / header+payload (v6)
+	TotalLen   int    `json:"total_len"`
 	DF         bool   `json:"df"`
 	IPID       uint16 `json:"ip_id"`
 	ECN        bool   `json:"ecn"`
-	Reserved   bool   `json:"-"` // IPv4 "must be zero" flag bit
+	Reserved   bool   `json:"-"`
 	FlowLabel  uint32 `json:"-"`
 	Window     int    `json:"window"`
-	Kinds      []int  `json:"option_kinds"` // option kinds in order (incl. NOP/EOL)
-	MSS        int    `json:"mss"`          // -1 if absent
-	WScale     int    `json:"wscale"`       // -1 if absent
+	Kinds      []int  `json:"option_kinds"`
+	MSS        int    `json:"mss"`
+	WScale     int    `json:"wscale"`
 	SACK       bool   `json:"sack"`
 	TS         bool   `json:"ts"`
 	TSval      uint32 `json:"-"`
 	TSecr      uint32 `json:"-"`
-	EOLPad     int    `json:"-"` // bytes after EOL
-	PadNonZero bool   `json:"-"` // non-zero bytes after EOL
+	EOLPad     int    `json:"-"`
+	PadNonZero bool   `json:"-"`
 	Seq, Ack   uint32 `json:"-"`
 	Flags      uint8  `json:"flags"`
 	Urg        uint16 `json:"-"`
@@ -50,7 +45,6 @@ type SYN struct {
 	Unknown    []int  `json:"-"`
 }
 
-// Parse decodes the bytes returned by getsockopt(TCP_SAVED_SYN).
 func Parse(b []byte) (*SYN, error) {
 	if len(b) < 20 {
 		return nil, errors.New("tcpfp: short packet")
@@ -165,7 +159,6 @@ func (s *SYN) parseOptions(o []byte) {
 	}
 }
 
-// ITTL guesses the initial TTL from the observed one.
 func (s *SYN) ITTL() int {
 	for _, c := range []int{32, 64, 128, 255} {
 		if s.TTL <= c {
@@ -175,7 +168,6 @@ func (s *SYN) ITTL() int {
 	return 255
 }
 
-// Hops is the estimated hop distance.
 func (s *SYN) Hops() int { return s.ITTL() - s.TTL }
 
 // JA4T is FoxIO's TCP fingerprint: window_options_mss_wscale.
@@ -198,7 +190,6 @@ func (s *SYN) JA4T() string {
 	return fmt.Sprintf("%d_%s_%s_%s", s.Window, opts, mss, ws)
 }
 
-// P0fLayout is p0f's olayout field.
 func (s *SYN) P0fLayout() string {
 	var parts []string
 	for _, k := range s.Kinds {
@@ -224,7 +215,6 @@ func (s *SYN) P0fLayout() string {
 	return strings.Join(parts, ",")
 }
 
-// P0fQuirks is p0f's quirk set.
 func (s *SYN) P0fQuirks() map[string]bool {
 	q := map[string]bool{}
 	if s.IPVer == 4 {
@@ -282,8 +272,6 @@ func (s *SYN) P0fQuirks() map[string]bool {
 	return q
 }
 
-// SatoriSig renders the Satori signature for a given initial TTL:
-// window:ittl:df:len:options:quirks.
 func (s *SYN) SatoriSig(ittl int) string {
 	var opts []string
 	for _, k := range s.Kinds {

@@ -1,5 +1,3 @@
-// Package ua parses User-Agent strings into a network-stack family and checks
-// that the rest of the request headers agree with what that browser sends.
 package ua
 
 import (
@@ -9,8 +7,7 @@ import (
 	"strings"
 )
 
-// Family is the browser engine / network stack, which is what TLS and HTTP/2
-// fingerprints actually identify (Chrome on iOS is WebKit, Edge is Chromium).
+// TLS and HTTP/2 fingerprints identify the engine, not the brand: Chrome on iOS is WebKit, Edge is Chromium.
 type Family string
 
 const (
@@ -20,8 +17,6 @@ const (
 	WebKit   Family = "webkit"
 )
 
-// Info is a parsed User-Agent. Classification of tooling and crawlers comes
-// from the ua_rules table, not from this package.
 type Info struct {
 	Raw         string `json:"-"`
 	Family      Family `json:"family"`
@@ -32,7 +27,6 @@ type Info struct {
 	Mobile      bool   `json:"mobile"`
 }
 
-// Label is a short human label like "chrome 131 Windows".
 func (in Info) Label() string {
 	if in.Browser == "" {
 		return ""
@@ -42,7 +36,6 @@ func (in Info) Label() string {
 
 var verRe = regexp.MustCompile(`([A-Za-z]+)/(\d+)`)
 
-// Parse extracts browser, engine family, version and OS from a User-Agent.
 func Parse(s string) Info {
 	in := Info{Raw: s}
 	vers := map[string]int{}
@@ -74,8 +67,7 @@ func Parse(s string) Info {
 	return in
 }
 
-// LooksLikeCrawlerUA reports the "(compatible; Foobot/1.0; +http://...)"
-// convention crawlers use even when they start with Mozilla/5.0.
+// Crawlers use the "(compatible; Foobot/1.0; +http://...)" convention even behind Mozilla/5.0.
 func LooksLikeCrawlerUA(s string) bool {
 	low := strings.ToLower(s)
 	return strings.Contains(low, "compatible;") || strings.Contains(low, "+http")
@@ -115,8 +107,6 @@ func parseBrowser(in *Info, s string, vers map[string]int) {
 	}
 }
 
-// CheckHeaders returns reason codes for headers that contradict the claimed
-// browser. Only meaningful when in.Family != Unknown.
 func CheckHeaders(in Info, h http.Header) []string {
 	var out []string
 	if in.Family == Unknown {

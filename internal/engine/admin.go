@@ -19,8 +19,7 @@ import (
 	"github.com/evil1morty/antibot/internal/ua"
 )
 
-// AdminHandler serves the management API listed in README.md. Bind it to
-// localhost; if token is set, requests need "Authorization: Bearer <token>".
+// Bind the admin API to localhost: without a token it is unauthenticated.
 func (e *Engine) AdminHandler(token string) http.Handler {
 	mux := http.NewServeMux()
 	j := func(w http.ResponseWriter, code int, v any) {
@@ -293,8 +292,6 @@ func (e *Engine) reloadNow(ctx context.Context) {
 	}
 }
 
-// Explain reports how an IP and User-Agent are classified (ASN, country, IP
-// reputation, bot catalogue, manual IP rules), for the admin /lookup endpoint.
 func (e *Engine) Explain(ctx context.Context, ip netip.Addr, uaStr string) map[string]any {
 	out := map[string]any{"ip": ip.String(), "ua": ua.Parse(uaStr)}
 	d := e.Data()

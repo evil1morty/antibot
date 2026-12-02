@@ -10,7 +10,6 @@ import (
 	"github.com/evil1morty/antibot/internal/tcpfp"
 )
 
-// Feed is a row of the feeds table.
 type Feed struct {
 	Name, Kind, Format, URL, Category, Param, Origin string
 	Score, RefreshHours                              int
@@ -18,73 +17,63 @@ type Feed struct {
 	LastSuccess, ETag, LastModified                  string
 }
 
-// ASNRange is one ip2asn row.
 type ASNRange struct {
 	R       ipset.Range
 	ASN     int
 	CC, Org string
 }
 
-// ASNScore is one ASN reputation row.
 type ASNScore struct {
 	ASN  int
 	Note string
 }
 
-// Bot is one catalogue entry.
 type Bot struct {
 	ExtID, Name, URL string
 	Categories       []string
 	Patterns         []string
 	Negate           []string
-	VerifyFeeds      []string // feed names
-	VerifyDNS        []string // PTR suffixes
+	VerifyFeeds      []string
+	VerifyDNS        []string
 }
 
-// Fingerprint is a known TLS/HTTP2 signature.
 type Fingerprint struct {
 	JA4, JA4Stable, JA3, JA4T, H2, Client, Family, Kind, UserAgent, Note string
 	HeaderOrder                                                          string
-	Allow                                                                bool // also seed the allowlist
+	Allow                                                                bool
 }
 
-// Result is what a parser produced.
 type Result struct {
 	Ranges       []ipset.Range
 	ASNRanges    []ASNRange
 	ASNs         []ASNScore
 	Bots         []Bot
-	BotFeeds     []Feed // verification feeds discovered in a bot catalogue
+	BotFeeds     []Feed
 	Fingerprints []Fingerprint
 	TCPSigs      []tcpfp.Signature
-	ChildRanges  map[string][]ipset.Range // bot verification lists carried inline (format "child" feeds)
+	ChildRanges  map[string][]ipset.Range
 	Traps        []Trap
 	Geo          []GeoRange
 	TZ           []TZCountry
 }
 
-// Trap is a probe pattern (trap_paths row).
 type Trap struct {
-	Pattern, Match string // match: prefix | suffix | contains
+	Pattern, Match string
 }
 
-// Count is the number of records parsed.
 func (r Result) Count() int {
 	return len(r.Ranges) + len(r.ASNRanges) + len(r.ASNs) + len(r.Bots) + len(r.Fingerprints) + len(r.TCPSigs) + len(r.Traps) + len(r.Geo) + len(r.TZ)
 }
 
-// Env gives parsers what they need beyond the body.
 type Env struct {
 	Ctx           context.Context
 	Fetch         *Fetcher
-	VerifyExclude []string // URL substrings never used for bot verification
+	VerifyExclude []string
 }
 
 type parser func(env Env, f Feed, body []byte) (Result, error)
 
-// parsers maps feeds.format to its parser.
 var parsers = map[string]parser{
-	// IP and ASN lists (iplists.go, ipverse.go, crowdsec.go, geo.go)
 	"auto":           parseAuto,
 	"ipsum":          parseIPsum,
 	"ip2asn":         parseIP2ASN,
@@ -96,7 +85,6 @@ var parsers = map[string]parser{
 	"zonetab":        parseZoneTab,
 	"tz-backward":    parseTZBackward,
 
-	// Bot catalogues and traps (botlists.go, ipverse.go)
 	"arcjet":              parseArcjet,
 	"matomo":              parseMatomo,
 	"ai-robots":           parseAIRobots,
@@ -106,7 +94,6 @@ var parsers = map[string]parser{
 	"ipverse-bots":        parseIpverseBots,
 	"trap-lines":          parseTrapLines,
 
-	// TLS fingerprints (fingerprints.go, ja3.go, ja3er.go, ja4db.go, peet.go, recordings.go)
 	"foxio-ja4":        parseFoxIO,
 	"curl-impersonate": parseCurlImpersonate,
 	"pqcrypta":         parsePQCrypta,
@@ -118,13 +105,11 @@ var parsers = map[string]parser{
 	"peet-tar":         parsePeetTar,
 	"recordings":       parseRecordings,
 
-	// TCP/OS signatures (tcp.go)
 	"p0f":        parseP0f,
 	"satori-tcp": parseSatoriTCP,
 	"satori-ua":  parseSatoriUA,
 }
 
-// Parse runs the feed's format parser.
 func Parse(env Env, f Feed, body []byte) (Result, error) {
 	p, ok := parsers[f.Format]
 	if !ok {
@@ -133,7 +118,6 @@ func Parse(env Env, f Feed, body []byte) (Result, error) {
 	return p(env, f, body)
 }
 
-// NormCategory lower-cases and hyphenates a category name.
 func NormCategory(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return r == ' ' || r == '_' || r == '/' }), "-")

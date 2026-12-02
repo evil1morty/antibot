@@ -14,8 +14,8 @@ func TestCountryPriorityAndTZ(t *testing.T) {
 	}
 	x := &Index{
 		lists: [][]rng{
-			{mk("1.0.0.0/24", "AU"), mk("2.0.0.0/16", "FR")},                       // primary
-			{mk("1.0.0.0/16", "CN"), mk("3.0.0.0/8", "US"), mk("2a00::/16", "DE")}, // fallback
+			{mk("1.0.0.0/24", "AU"), mk("2.0.0.0/16", "FR")},
+			{mk("1.0.0.0/16", "CN"), mk("3.0.0.0/8", "US"), mk("2a00::/16", "DE")},
 		},
 		tz: map[string][]string{"Europe/Paris": {"FR", "MC"}},
 	}

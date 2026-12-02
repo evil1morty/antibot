@@ -7,7 +7,6 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// AddIPRule inserts or refreshes a rule (e.g. a trap or penalty ban).
 func (s *Store) AddIPRule(ctx context.Context, cidr, action, source, note string, ttl time.Duration) error {
 	var exp any
 	if ttl > 0 {
@@ -20,7 +19,6 @@ func (s *Store) AddIPRule(ctx context.Context, cidr, action, source, note string
 	return err
 }
 
-// PruneIPRules deletes expired rules.
 func (s *Store) PruneIPRules(ctx context.Context) (int64, error) {
 	res, err := s.DB.ExecContext(ctx, "DELETE FROM ip_rules WHERE expires IS NOT NULL AND expires <> '' AND expires < ?",
 		time.Now().UTC().Format(time.RFC3339))
@@ -30,8 +28,7 @@ func (s *Store) PruneIPRules(ctx context.Context) (int64, error) {
 	return res.RowsAffected()
 }
 
-// PruneObserved forgets unlisted tuples not seen for 30 days that never
-// passed a challenge (the table is fed by arbitrary clients).
+// Unproven tuples expire: the table is fed by arbitrary clients.
 func (s *Store) PruneObserved(ctx context.Context) (int64, error) {
 	cut := time.Now().Add(-30 * 24 * time.Hour).UTC().Format(time.RFC3339)
 	res, err := s.DB.ExecContext(ctx, "DELETE FROM observed WHERE last_seen < ? AND passes = 0", cut)

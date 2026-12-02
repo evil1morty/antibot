@@ -1,5 +1,3 @@
-// Package knownfp indexes known_fingerprints (JA4 / Akamai h2 signatures of
-// browsers, libraries, tools and malware from feeds).
 package knownfp
 
 import (
@@ -8,7 +6,6 @@ import (
 	"strings"
 )
 
-// FP is a known signature.
 type FP struct {
 	JA4       string `json:"ja4"`
 	JA4Stable string `json:"ja4_stable"`
@@ -21,18 +18,16 @@ type FP struct {
 	Feed      string `json:"feed"`
 }
 
-// Index is immutable once loaded.
 type Index struct {
 	byJA4   map[string][]FP
 	byJA3   map[string][]FP
 	byJA4T  map[string][]FP
-	byExact map[string]FP // ja4_stable|h2 -> browser
-	byTool  map[string]FP // ja4_stable|h2 -> tool (recorded impersonators)
+	byExact map[string]FP
+	byTool  map[string]FP
 	orders  map[string][][]string
 	n       int
 }
 
-// Load reads the table.
 func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	rs, err := db.QueryContext(ctx, "SELECT ja4, ja4_stable, ja3, ja4t, h2, client, family, kind, feed, header_order FROM known_fingerprints")
 	if err != nil {
@@ -76,7 +71,6 @@ func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	return x, rs.Err()
 }
 
-// Lookup returns signatures sharing either JA4 form.
 func (x *Index) Lookup(ja4, ja4Stable string) []FP {
 	if x == nil {
 		return nil
@@ -88,7 +82,6 @@ func (x *Index) Lookup(ja4, ja4Stable string) []FP {
 	return out
 }
 
-// ExactBrowser returns a browser whose stable JA4 and h2 both match.
 func (x *Index) ExactBrowser(ja4Stable, h2 string) (FP, bool) {
 	if x == nil {
 		return FP{}, false
@@ -97,7 +90,6 @@ func (x *Index) ExactBrowser(ja4Stable, h2 string) (FP, bool) {
 	return f, ok
 }
 
-// Len is the number of rows loaded.
 func (x *Index) Len() int {
 	if x == nil {
 		return 0
@@ -105,7 +97,6 @@ func (x *Index) Len() int {
 	return x.n
 }
 
-// LookupJA3 returns signatures with this JA3 hash.
 func (x *Index) LookupJA3(ja3 string) []FP {
 	if x == nil || ja3 == "" {
 		return nil
@@ -113,7 +104,6 @@ func (x *Index) LookupJA3(ja3 string) []FP {
 	return x.byJA3[ja3]
 }
 
-// LookupJA4T returns signatures with this JA4T.
 func (x *Index) LookupJA4T(ja4t string) []FP {
 	if x == nil || ja4t == "" {
 		return nil
@@ -121,8 +111,7 @@ func (x *Index) LookupJA4T(ja4t string) []FP {
 	return x.byJA4T[ja4t]
 }
 
-// ToolTuple returns a recorded impersonator / library whose stable JA4 and
-// HTTP/2 both match, unless a real browser is known with the same tuple.
+// Never a tool when a real browser sends the same tuple (exact copies).
 func (x *Index) ToolTuple(ja4Stable, h2 string) (FP, bool) {
 	if x == nil || h2 == "" {
 		return FP{}, false

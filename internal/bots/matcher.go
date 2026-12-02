@@ -1,6 +1,3 @@
-// Package bots matches User-Agents against the bot catalogue and resolves
-// each bot's action from bot_policy. An Aho-Corasick prefilter over each
-// regex's required literals keeps matching cheap.
 package bots
 
 import (
@@ -14,7 +11,6 @@ import (
 	lru "github.com/hashicorp/golang-lru/v2"
 )
 
-// Actions from bot_policy, strongest first.
 const (
 	Deny          = "deny"
 	AllowVerified = "allow_verified"
@@ -24,7 +20,6 @@ const (
 
 var actionRank = map[string]int{Deny: 4, AllowVerified: 3, Allow: 2, Score: 1}
 
-// Bot is a catalogue entry with its resolved action.
 type Bot struct {
 	ID          int64    `json:"id"`
 	Feed        string   `json:"feed"`
@@ -34,11 +29,10 @@ type Bot struct {
 	VerifyFeeds []string `json:"verify_feeds,omitempty"`
 	VerifyDNS   []string `json:"verify_dns,omitempty"`
 	VerifyASNs  []int    `json:"verify_asns,omitempty"`
-	Override    bool     `json:"override,omitempty"` // Action came from bot_overrides
-	Code        string   `json:"code,omitempty"`     // weight code for "score"
+	Override    bool     `json:"override,omitempty"`
+	Code        string   `json:"code,omitempty"`
 }
 
-// Verifiable reports whether the bot publishes a way to verify it.
 func (b *Bot) Verifiable() bool {
 	return len(b.VerifyFeeds) > 0 || len(b.VerifyDNS) > 0 || len(b.VerifyASNs) > 0
 }
@@ -55,7 +49,6 @@ type pattern struct {
 	negate bool
 }
 
-// Stats describes a loaded matcher.
 type Stats struct {
 	Bots     int `json:"bots"`
 	Patterns int `json:"patterns"`
@@ -65,18 +58,16 @@ type Stats struct {
 	Keys     int `json:"prefilter_literals"`
 }
 
-// Matcher is immutable apart from its cache.
 type Matcher struct {
 	bots   []Bot
 	pats   []pattern
 	ac     *automaton
-	keyPat [][]int32 // AC key -> pattern indices
-	always []int32   // patterns without a usable prefilter
+	keyPat [][]int32
+	always []int32
 	cache  *lru.Cache[string, []int32]
 	Stats  Stats
 }
 
-// Load builds a matcher from the database.
 func Load(ctx context.Context, db *sql.DB, cacheSize int) (*Matcher, error) {
 	policy := map[string]string{}
 	codes := map[string]string{}
@@ -220,7 +211,7 @@ func Load(ctx context.Context, db *sql.DB, cacheSize int) (*Matcher, error) {
 		for _, pi := range m.candidates(strings.ToLower(u)) {
 			p := &m.pats[pi]
 			if p.re != nil && !p.negate && p.re.MatchString(u) {
-				p.re = nil // disabled
+				p.re = nil
 				m.Stats.Canary++
 			}
 		}
@@ -247,7 +238,6 @@ func (m *Matcher) candidates(lowUA string) []int32 {
 	return append(out, m.always...)
 }
 
-// Match returns every bot whose patterns match ua.
 func (m *Matcher) Match(ua string) []*Bot {
 	if m == nil || ua == "" {
 		return nil

@@ -12,17 +12,13 @@ import (
 	"time"
 )
 
-// CookieName is the name of the clearance cookie.
 const CookieName = "__ab_clr"
 
-// Clearance returns a clearance cookie value and its lifetime for the client
-// stack fpBind at ip.
 func (is *Issuer) Clearance(fpBind string, ip netip.Addr) (string, time.Duration) {
 	return is.ClearanceFor(fpBind, ip, 0)
 }
 
-// ClearanceFor is Clearance with a shorter ttl for borderline passes; a ttl
-// of 0 or above the configured lifetime means the configured lifetime.
+// A ttl of 0 or above the configured lifetime means the configured lifetime.
 func (is *Issuer) ClearanceFor(fpBind string, ip netip.Addr, ttl time.Duration) (string, time.Duration) {
 	if full := is.Config().ClearanceTTL; ttl <= 0 || ttl > full {
 		ttl = full
@@ -39,8 +35,7 @@ func (is *Issuer) ClearanceFor(fpBind string, ip netip.Addr, ttl time.Duration) 
 	return is.clearance(hex.EncodeToString(nb), now.Unix(), now.Add(ttl).Unix(), fpBind, p4, p6), ttl
 }
 
-// SlotFillWindow is how long after issuance a cookie's empty address-family
-// slot may be filled (Happy Eyeballs switches early). Later an empty slot
+// Happy Eyeballs switches address family early. After this window an empty slot
 // fails, so one solve can't be spread over a proxy pool.
 const SlotFillWindow = 10 * time.Minute
 
@@ -48,15 +43,11 @@ func (is *Issuer) clearance(id string, iat, exp int64, fp, p4, p6 string) string
 	return is.sign("clr", fmt.Sprintf("v2~%s~%d~%d~%s~%s~%s", id, iat, exp, fp, p4, p6))
 }
 
-// FPBinding binds a clearance cookie to the client stack (stable JA4,
-// HTTP/2 fingerprint, User-Agent), independent of the IP.
 func (is *Issuer) FPBinding(ja4, h2, ua string) string {
 	sum := sha256.Sum256([]byte("fp\x00" + ja4 + "\x00" + h2 + "\x00" + ua))
 	return hex.EncodeToString(sum[:16])
 }
 
-// prefixHash returns the address family (4/6, 0 when IP binding is off for
-// it) and a hash of the bound prefix.
 func (is *Issuer) prefixHash(ip netip.Addr) (int, string) {
 	cfg := is.Config()
 	ip = ip.Unmap()
@@ -75,10 +66,8 @@ func (is *Issuer) prefixHash(ip netip.Addr) (int, string) {
 	return fam, hex.EncodeToString(sum[:12])
 }
 
-// CheckClearance validates a cookie against the client stack and IP, and
-// returns its per-solve id. A dual-stack client that switches address family
-// fills the cookie's empty slot once, returned as refresh, instead of being
-// challenged again.
+// A dual-stack client that switches address family fills the cookie's empty
+// slot once, returned as refresh, instead of being challenged again.
 func (is *Issuer) CheckClearance(v, fpBind string, ip netip.Addr) (ok bool, refresh, id string) {
 	payload, ok := is.open("clr", v)
 	if !ok {

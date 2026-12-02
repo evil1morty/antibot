@@ -15,7 +15,6 @@ import (
 	"github.com/evil1morty/antibot/internal/ua"
 )
 
-// Matcher is a compiled UA rule.
 type Matcher struct {
 	ID      int64
 	Pattern string
@@ -24,7 +23,6 @@ type Matcher struct {
 	re      *regexp.Regexp
 }
 
-// Match reports whether s matches; it returns the matched text.
 func (m Matcher) Match(s string) (string, bool) {
 	if m.re != nil {
 		if f := m.re.FindString(s); f != "" {
@@ -38,19 +36,16 @@ func (m Matcher) Match(s string) (string, bool) {
 	return "", false
 }
 
-// CountryRule is a country_rules row.
 type CountryRule struct {
-	Action string // deny | score
+	Action string
 	Score  int
 }
 
-// HeaderRule is a compiled header_rules row.
 type HeaderRule struct {
 	Header, Match, Pattern, Code string
 	re                           *regexp.Regexp
 }
 
-// Hit reports whether h triggers the rule.
 func (hr HeaderRule) Hit(h http.Header) bool {
 	vals, present := h[http.CanonicalHeaderKey(hr.Header)]
 	switch hr.Match {
@@ -74,7 +69,6 @@ func (hr HeaderRule) Hit(h http.Header) bool {
 	return false
 }
 
-// Rules is an immutable snapshot of every rule table.
 type Rules struct {
 	Settings   Settings
 	Weights    map[string]int
@@ -90,19 +84,15 @@ type Rules struct {
 	Exempt     []string
 	Traps      []Trap
 	Countries  map[string]CountryRule
-	// RenderHashes maps known WebGL pixel hashes to their kind.
+
 	RenderHashes map[string]string
 	Loaded       time.Time
 }
 
-// W returns the weight of a reason code (0 when unknown/disabled).
 func (r *Rules) W(code string) int { return r.Weights[code] }
 
-// Rules returns the current snapshot.
 func (s *Store) Rules() *Rules { return s.rules.Load() }
 
-// Reload rebuilds the snapshot from the database. On error the previous
-// snapshot stays active.
 func (s *Store) Reload(ctx context.Context) (*Rules, error) {
 	r := &Rules{Weights: map[string]int{}, Soft: map[string]bool{}, H2Families: map[string]ua.Family{}, Loaded: time.Now()}
 
@@ -277,8 +267,7 @@ func (s *Store) Reload(ctx context.Context) (*Rules, error) {
 	return r, nil
 }
 
-// WatchRules reloads the snapshot periodically so edits made with any
-// SQLite tool take effect.
+// Polled so edits made with any SQLite tool take effect.
 func (s *Store) WatchRules(ctx context.Context, every time.Duration, onErr func(error)) {
 	t := time.NewTicker(every)
 	defer t.Stop()

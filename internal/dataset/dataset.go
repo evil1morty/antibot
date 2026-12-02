@@ -1,5 +1,3 @@
-// Package dataset loads every large in-memory index from SQLite as one
-// immutable bundle, so the engine can swap it atomically after feeds change.
 package dataset
 
 import (
@@ -16,7 +14,6 @@ import (
 	"github.com/evil1morty/antibot/internal/tcpfp"
 )
 
-// Data is the bundle.
 type Data struct {
 	IP      *iprep.Index
 	ASN     *asn.Index
@@ -29,7 +26,6 @@ type Data struct {
 	Took    time.Duration
 }
 
-// Load builds all indexes.
 func Load(ctx context.Context, db *sql.DB, botCache int) (*Data, error) {
 	start := time.Now()
 	v, err := feeds.DataVersion(ctx, db)
@@ -59,7 +55,6 @@ func Load(ctx context.Context, db *sql.DB, botCache int) (*Data, error) {
 	return d, nil
 }
 
-// Summary is a small description for logs and /stats.
 func (d *Data) Summary() map[string]any {
 	if d == nil {
 		return nil

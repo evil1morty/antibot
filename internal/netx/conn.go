@@ -1,6 +1,4 @@
-// Package netx terminates TLS itself to fingerprint every connection (JA4,
-// then the HTTP layer from the first decrypted bytes). Its connections are
-// already decrypted, so the http.Server must enable UnencryptedHTTP2.
+// Package netx hands out already-decrypted connections, so the http.Server must enable UnencryptedHTTP2.
 package netx
 
 import (
@@ -17,22 +15,17 @@ import (
 	"github.com/evil1morty/antibot/internal/tcpfp"
 )
 
-// TLSInfo is a connection's TLS fingerprint, fixed after the handshake.
 type TLSInfo struct {
 	JA4     fp.JA4 `json:"ja4"`
-	ALPN    string `json:"alpn"` // negotiated
+	ALPN    string `json:"alpn"`
 	SNI     string `json:"sni"`
 	Version uint16 `json:"version"`
-	// Handshake runs from accept to handshake done: about one round trip to
-	// whoever holds the TLS session.
+
 	Handshake time.Duration `json:"handshake"`
-	// TCPRTT is the kernel's smoothed RTT (Linux; 0 elsewhere). A SOCKS or
-	// CONNECT proxy ends TCP but not TLS, so Handshake far exceeds it.
+	// A SOCKS or CONNECT proxy ends TCP but not TLS, so Handshake far exceeds TCPRTT (Linux only).
 	TCPRTT time.Duration `json:"tcp_rtt"`
 }
 
-// State is the per-connection fingerprint record. Fields are published once
-// by the reading goroutine and read by handlers through atomic pointers.
 type State struct {
 	Remote netip.AddrPort
 	tls    atomic.Pointer[TLSInfo]
@@ -40,22 +33,17 @@ type State struct {
 	syn    *tcpfp.SYN // set at accept, immutable
 	accept time.Time
 
-	// TCPMatch caches the engine's classification of syn.
 	TCPMatch atomic.Pointer[tcpfp.Match]
 }
 
-// SYN returns the client's parsed TCP SYN (Linux only), or nil.
 func (s *State) SYN() *tcpfp.SYN { return s.syn }
 
-// TLS returns the TLS fingerprint, or nil before the handshake finished.
 func (s *State) TLS() *TLSInfo { return s.tls.Load() }
 
-// HTTP returns the HTTP-layer fingerprint, or nil if not yet complete.
 func (s *State) HTTP() *fp.HTTPFingerprint { return s.http.Load() }
 
 type ctxKey struct{}
 
-// WithState stores s in ctx (use from http.Server.ConnContext).
 func WithState(ctx context.Context, c net.Conn) context.Context {
 	if cc, ok := c.(*Conn); ok {
 		return context.WithValue(ctx, ctxKey{}, cc.st)
@@ -63,30 +51,25 @@ func WithState(ctx context.Context, c net.Conn) context.Context {
 	return ctx
 }
 
-// FromContext returns the connection state, if any.
 func FromContext(ctx context.Context) *State {
 	s, _ := ctx.Value(ctxKey{}).(*State)
 	return s
 }
 
-// helloConn is handed to tls.Server so GetConfigForClient can find the
-// connection it is fingerprinting via ClientHelloInfo.Conn.
+// Lets GetConfigForClient find the connection it fingerprints via ClientHelloInfo.Conn.
 type helloConn struct {
 	net.Conn
 	ja4 fp.JA4
 	sni string
 }
 
-// Listener accepts TCP connections and wraps them in fingerprinting TLS.
 // Accept never blocks on client I/O: the handshake runs on first Read, under
 // the deadlines the http.Server sets.
 type Listener struct {
 	net.Listener
 	cfg *tls.Config
 
-	// Admit, if set, is asked before any TLS work; open is the client's
-	// current connection count (per ClientKey). Refused connections close
-	// without a handshake, so banned clients cost almost nothing.
+	// Admit runs before any TLS work, so banned clients cost almost nothing.
 	Admit func(ip netip.Addr, open int) bool
 
 	mu    sync.Mutex
@@ -94,12 +77,10 @@ type Listener struct {
 	hsSem chan struct{}
 }
 
-// MaxHandshakes bounds concurrent TLS handshakes; beyond it new
-// connections are shed (handshakes are the expensive part of a flood).
+// Beyond this, new connections are shed: handshakes are the expensive part of a flood.
 const MaxHandshakes = 1024
 
-// ClientKey identifies a client: the address for IPv4, the /64 for IPv6
-// (one subscriber gets a whole /64).
+// IPv6 by /64: one subscriber gets a whole /64.
 func ClientKey(ip netip.Addr) string {
 	ip = ip.Unmap()
 	if ip.Is6() {
@@ -110,8 +91,6 @@ func ClientKey(ip netip.Addr) string {
 	return ip.String()
 }
 
-// SetSessionTicketKeys sets the TLS session ticket keys (the first encrypts,
-// all decrypt); keys derived from a persistent secret survive restarts.
 func (l *Listener) SetSessionTicketKeys(keys [][32]byte) { l.cfg.SetSessionTicketKeys(keys) }
 
 func (l *Listener) release(key string) {
@@ -122,8 +101,6 @@ func (l *Listener) release(key string) {
 	l.mu.Unlock()
 }
 
-// NewListener wraps inner. cfg must provide certificates; its
-// GetConfigForClient, if set, is still called.
 func NewListener(inner net.Listener, cfg *tls.Config) *Listener {
 	c := cfg.Clone()
 	orig := c.GetConfigForClient
@@ -143,12 +120,10 @@ func NewListener(inner net.Listener, cfg *tls.Config) *Listener {
 	return &Listener{Listener: inner, cfg: c, open: map[string]int{}, hsSem: make(chan struct{}, MaxHandshakes)}
 }
 
-// HandshakeTimeout bounds the TLS handshake plus the first request head.
-// It is lifted once the first request head arrives, unless the http.Server
-// has set its own deadline by then.
+// Bounds the handshake plus the first request head; lifted once the head
+// arrives unless the http.Server has set its own deadline by then.
 const HandshakeTimeout = 10 * time.Second
 
-// Accept implements net.Listener.
 func (l *Listener) Accept() (net.Conn, error) {
 	for {
 		raw, err := l.Listener.Accept()
@@ -185,8 +160,7 @@ func (l *Listener) wrap(raw net.Conn, st *State, key string) net.Conn {
 	return &Conn{tc: tls.Server(hc, l.cfg), hc: hc, st: st, sn: &fp.Sniffer{}, l: l, key: key}
 }
 
-// Conn is a server-side TLS connection that records fingerprints. It hides
-// ConnectionState so net/http treats it as plain and serves h2 via
+// Conn hides ConnectionState so net/http treats it as plain and serves h2 via
 // UnencryptedHTTP2; its single reader means the sniffer needs no lock.
 type Conn struct {
 	tc *tls.Conn
@@ -200,11 +174,10 @@ type Conn struct {
 	closed sync.Once
 
 	dmu       sync.Mutex
-	userRead  bool // someone else set a read deadline
+	userRead  bool
 	userWrite bool
 }
 
-// State returns the connection's fingerprint record.
 func (c *Conn) State() *State { return c.st }
 
 func (c *Conn) Read(p []byte) (int, error) {

@@ -26,8 +26,6 @@ func testCert(t *testing.T) tls.Certificate {
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: k}
 }
 
-// Admit sees the per-client open count and refuses before any TLS work;
-// closing a connection releases its slot.
 func TestListenerAdmit(t *testing.T) {
 	inner, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

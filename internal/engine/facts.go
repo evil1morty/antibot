@@ -17,8 +17,8 @@ type facts struct {
 	http   *httpFP
 	ua     ua.Info
 	uaRaw  string
-	ja4    string // stable JA4
-	h2     string // Akamai fingerprint or ""
+	ja4    string
+	h2     string
 	asn    asn.Info
 	family ua.Family
 	st     *netx.State
@@ -90,7 +90,6 @@ func ja4rOf(f facts) string {
 	return f.tls.JA4.Raw
 }
 
-// publicIP reports whether ip is a routable internet address.
 func publicIP(ip netip.Addr) bool {
 	ip = ip.Unmap()
 	return ip.IsValid() && !ip.IsLoopback() && !ip.IsPrivate() && !ip.IsLinkLocalUnicast() &&
@@ -99,14 +98,12 @@ func publicIP(ip netip.Addr) bool {
 
 var privateWarned atomic.Bool
 
-// warnPrivate logs once when traffic arrives from a private address, usually
-// a proxy in front that hides client IPs and fingerprints from antibot.
+// A private source address usually means a proxy in front, hiding client IPs and fingerprints.
 func (e *Engine) warnPrivate(ip netip.Addr) {
 	if !publicIP(ip) && ip.IsValid() && !ip.IsLoopback() && privateWarned.CompareAndSwap(false, true) {
 		e.Log.Warn("requests from a private address: is a proxy/load balancer in front of antibot? It must receive client connections directly", "ip", ip.String())
 	}
 }
 
-// clientKey identifies a client for rate limits and bans: the IPv4 address,
-// or the IPv6 /64, since one subscriber can rotate through a whole /64.
+// IPv6 clients are keyed by /64: one subscriber can rotate through a whole /64.
 func clientKey(ip netip.Addr) string { return netx.ClientKey(ip) }

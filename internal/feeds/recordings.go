@@ -10,8 +10,6 @@ import (
 	"github.com/evil1morty/antibot/internal/fp"
 )
 
-// parseRecordings reads tools/recorder output: one pre-classified JSON
-// object per line.
 func parseRecordings(_ Env, _ Feed, body []byte) (Result, error) {
 	var res Result
 	sc := bufio.NewScanner(bytes.NewReader(body))
@@ -78,8 +76,7 @@ func parseRecordings(_ Env, _ Feed, body []byte) (Result, error) {
 	return res, sc.Err()
 }
 
-// impossibleForBrowser reports JA4s no browser sends over TCP: h3 or no
-// ALPN, or TLS below 1.2.
+// No browser sends these over TCP: h3 or no ALPN, or TLS below 1.2.
 func impossibleForBrowser(ja4 string) bool {
 	if len(ja4) < 10 {
 		return true

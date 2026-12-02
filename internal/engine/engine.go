@@ -1,6 +1,3 @@
-// Package engine decides whether each request is admitted, challenged or
-// denied, combining fingerprints, User-Agent consistency, bot catalogues, IP
-// reputation and rate limits under rules stored in SQLite.
 package engine
 
 import (
@@ -20,7 +17,6 @@ import (
 	"github.com/evil1morty/antibot/internal/store"
 )
 
-// Decision actions.
 const (
 	Admit     = "admit"
 	Challenge = "challenge"
@@ -30,24 +26,22 @@ const (
 	Fail      = "challenge-fail"
 )
 
-// Decision is the outcome for one request.
 type Decision struct {
 	Action  string   `json:"action"`
 	Score   int      `json:"score"`
 	Reasons []string `json:"reasons"`
-	// refresh is a clearance cookie value to send back (dual-stack slot fill).
+
 	refresh string
-	// clearID identifies the clearance that admitted the request.
+
 	clearID string
 }
 
-// Engine is an http.Handler that guards Next.
 type Engine struct {
 	Store *store.Store
 	Allow *allowlist.Store
 	DNS   *goodbots.Verifier
 	Iss   *challenge.Issuer
-	Feeds *feeds.Runner // optional (admin endpoints)
+	Feeds *feeds.Runner
 	Next  http.Handler
 	Log   *slog.Logger
 
@@ -56,29 +50,25 @@ type Engine struct {
 	mu      sync.Mutex
 	applied *store.Rules
 	lim     atomic.Pointer[ratelimit.Limiter]
-	botLim  atomic.Pointer[ratelimit.Limiter] // global budget, unverifiable bots
-	sess    sessions                          // behaviour per clearance
+	botLim  atomic.Pointer[ratelimit.Limiter]
+	sess    sessions
 
-	// GPU learns pixel hash -> GPU vendor/OS from clean passes (optional).
 	GPU *gpu.Store
 
-	// BeaconEnforce revokes a clearance whose HTML page views send no beacon.
-	// Enable it only when every page loads the beacon script.
+	// Enable only when every page loads the beacon script.
 	BeaconEnforce bool
 	pen           atomic.Pointer[ratelimit.Penalty]
-	beh           ratelimit.Counter // bad backend statuses per IP
-	rot           rotation          // UAs per client stack
+	beh           ratelimit.Counter
+	rot           rotation
 
-	counts sync.Map // action -> *atomic.Int64
+	counts sync.Map
 }
 
-// SetData installs a freshly loaded dataset bundle.
 func (e *Engine) SetData(d *dataset.Data) { e.data.Store(d) }
 
-// Data returns the active dataset bundle (may be nil before the first load).
+// Data may be nil before the first load.
 func (e *Engine) Data() *dataset.Data { return e.data.Load() }
 
-// Apply pushes a rule snapshot's settings into the live components.
 func (e *Engine) Apply(r *store.Rules) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -105,7 +95,6 @@ func (e *Engine) Apply(r *store.Rules) {
 	e.applied = r
 }
 
-// Sweep drops expired rate-limit, penalty, nonce and session state.
 func (e *Engine) Sweep() {
 	if l := e.lim.Load(); l != nil {
 		l.Sweep()
@@ -126,7 +115,6 @@ func (e *Engine) count(action string) {
 	v.(*atomic.Int64).Add(1)
 }
 
-// Counts returns in-memory decision counters since start.
 func (e *Engine) Counts() map[string]int64 {
 	out := map[string]int64{}
 	e.counts.Range(func(k, v any) bool {
@@ -155,7 +143,6 @@ func (e *Engine) record(r *http.Request, f facts, d Decision, rules *store.Rules
 		"method", r.Method, "path", r.URL.Path, "ja4", ja4Full, "ja3", ja3Of(f), "ja4_r", ja4rOf(f), "tcp", f.tcp, "h2", f.h2, "ua", f.uaRaw, "observe", ev.Observe)
 }
 
-// PenaltyCount is the number of IPs in the penalty box.
 func (e *Engine) PenaltyCount() int {
 	if p := e.pen.Load(); p != nil {
 		return p.Count()

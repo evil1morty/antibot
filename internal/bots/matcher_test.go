@@ -25,8 +25,6 @@ func TestAhoCorasick(t *testing.T) {
 	}
 }
 
-// The prefilter must be sound: whenever a regex matches, one of its
-// required literals occurs in the (lower-cased) input.
 func TestRequiredLiteralsSound(t *testing.T) {
 	pats := []string{`Googlebot\/`, `AdsBot-Google([^-]|$)`, `(?:bing|msn)bot`, `^Mozilla.*Applebot`,
 		`Yandex(Bot|Images)`, `[a-z]+spider`, `curl`, `foo(bar)?baz`, `x{2,}yzz`, `(abc|de)`}

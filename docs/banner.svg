@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#16244a"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="320" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="18" fill="url(#grid)"/>
+
+  <g transform="translate(150 70)">
+    <path d="M90 0 L176 32 V96 C176 150 140 188 90 206 C40 188 4 150 4 96 V32 Z" fill="url(#shield)"/>
+    <g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity="0.9">
+      <path d="M58 132 C58 96 74 78 90 78 C106 78 122 96 122 132"/>
+      <path d="M72 138 C72 108 80 96 90 96 C100 96 108 108 108 138"/>
+      <path d="M90 116 V150"/>
+      <path d="M44 120 C44 82 64 60 90 60 C116 60 136 82 136 120"/>
+    </g>
+  </g>
+
+  <text x="380" y="150" fill="#ffffff" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="84" font-weight="700" letter-spacing="-2">antibot</text>
+  <text x="384" y="200" fill="#c7d2fe" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="28">Self-hosted bot protection for your website</text>
+  <text x="384" y="244" fill="#93a4c8" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="18">JA4 · HTTP/2 · TCP fingerprints · invisible check · 5M+ reputation rows</text>
+</svg>

@@ -1,6 +1,3 @@
-// Package feeds downloads external datasets (IP reputation, bot catalogues,
-// ASN data, fingerprints), parses them and stores them in SQLite. The list
-// of feeds is itself a table (feeds), so sources are data, not code.
 package feeds
 
 import (
@@ -20,21 +17,17 @@ import (
 	"github.com/evil1morty/antibot/seeds"
 )
 
-// UserAgent identifies feed downloads (no personal data).
 const UserAgent = "antibot-feeds/1.0 (self-hosted bot filter)"
 
-// Fetcher downloads feed bodies with conditional requests.
 type Fetcher struct {
 	Client   *http.Client
 	MaxBytes int64
 }
 
-// NewFetcher returns a fetcher with sane limits.
 func NewFetcher() *Fetcher {
 	return &Fetcher{Client: &http.Client{Timeout: 3 * time.Minute}, MaxBytes: 256 << 20}
 }
 
-// Fetched is a download result.
 type Fetched struct {
 	Body         []byte
 	NotModified  bool
@@ -42,12 +35,10 @@ type Fetched struct {
 	LastModified string
 }
 
-// Get downloads url as a conditional request; gzip bodies are decompressed.
 func (f *Fetcher) Get(ctx context.Context, url, etag, lastMod string) (Fetched, error) {
 	return f.GetWithHeader(ctx, url, etag, lastMod, "", "")
 }
 
-// GetWithHeader is Get with one extra request header (e.g. an API key).
 func (f *Fetcher) GetWithHeader(ctx context.Context, url, etag, lastMod, hk, hv string) (Fetched, error) {
 	if name, ok := strings.CutPrefix(url, "embed://"); ok {
 		b, err := seeds.FS.ReadFile(name)

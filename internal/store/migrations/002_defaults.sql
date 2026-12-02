@@ -1,6 +1,3 @@
--- Default rules, settings, weights and feed sources. Every row can be
--- edited in the database; antibot reloads them within 5 seconds.
-
 INSERT INTO settings (key, value, note) VALUES
  ('mode', 'observe', 'observe = log only, enforce = act'),
  ('site_name', 'this site', 'shown on the challenge page'),

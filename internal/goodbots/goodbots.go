@@ -1,5 +1,3 @@
-// Package goodbots verifies search-engine crawlers by forward-confirmed
-// reverse DNS, so real Googlebot gets through and fake "Googlebot" does not.
 package goodbots
 
 import (
@@ -13,22 +11,19 @@ import (
 	lru "github.com/hashicorp/golang-lru/v2"
 )
 
-// Bot is a crawler identified by a UA token and verified by PTR suffix.
 type Bot struct {
 	Name     string   `json:"name"`
 	UAToken  string   `json:"ua_token"`
 	Suffixes []string `json:"suffixes"`
 }
 
-// Verifier checks claimed crawlers (bot list from the good_bots table) and
-// caches verdicts.
 type Verifier struct {
 	resolver *net.Resolver
 	ttl      time.Duration
 
-	cache    *lru.Cache[string, verdict] // bounded; old entries age out
+	cache    *lru.Cache[string, verdict]
 	mu       sync.Mutex
-	inflight map[string]*call // one DNS check per key at a time
+	inflight map[string]*call
 }
 
 type call struct {
@@ -41,13 +36,11 @@ type verdict struct {
 	exp time.Time
 }
 
-// New returns a verifier.
 func New() *Verifier {
 	c, _ := lru.New[string, verdict](50000)
 	return &Verifier{resolver: net.DefaultResolver, ttl: 24 * time.Hour, cache: c, inflight: map[string]*call{}}
 }
 
-// Claimed returns which of bots a User-Agent claims to be, if any.
 func Claimed(bots []Bot, ua string) (Bot, bool) {
 	low := strings.ToLower(ua)
 	for _, b := range bots {
@@ -58,7 +51,6 @@ func Claimed(bots []Bot, ua string) (Bot, bool) {
 	return Bot{}, false
 }
 
-// Verify reports whether ip really belongs to b.
 func (v *Verifier) Verify(ctx context.Context, b Bot, ip netip.Addr) bool {
 	key := b.Name + "|" + ip.String()
 	if c, ok := v.cache.Get(key); ok && time.Now().Before(c.exp) {
@@ -94,6 +86,7 @@ func (v *Verifier) Verify(ctx context.Context, b Bot, ip netip.Addr) bool {
 	return c.ok
 }
 
+// Forward-confirmed reverse DNS: a PTR alone is set by whoever holds the IP.
 func (v *Verifier) check(ctx context.Context, b Bot, ip netip.Addr) bool {
 	names, err := v.resolver.LookupAddr(ctx, ip.String())
 	if err != nil {

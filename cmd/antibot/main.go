@@ -1,6 +1,3 @@
-// Command antibot is a TLS-terminating reverse proxy that admits real
-// browsers and challenges or denies automated clients. Rules and data live
-// in SQLite; a small JSON file configures listeners, TLS and the backend.
 package main
 
 import (

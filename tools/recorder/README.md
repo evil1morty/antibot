@@ -31,5 +31,5 @@ python3 export.py ../../rec/records.jsonl > ../../seeds/recordings.jsonl
 antibot feeds update -force recorded
 ```
 
-Re-run steps 2–4 after browser releases (each run only records versions it
+Re-run steps 2-4 after browser releases (each run only records versions it
 has not seen). Safari can only be recorded on macOS.

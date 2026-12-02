@@ -64,19 +64,19 @@ func TestCachePolicy(t *testing.T) {
 	if w := req(c, "/fresh", "If-None-Match", `"v1"`); w.Code != 304 {
 		t.Fatalf("conditional hit: %d", w.Code)
 	}
-	// Requests with cookies: never served a non-public entry...
+
 	o.hits.Store(0)
 	req(c, "/fresh", "Cookie", "session=abc")
 	if o.hits.Load() != 1 {
 		t.Fatal("cookie request served a non-public cached entry")
 	}
-	// ...but public ones are fine.
+
 	o.hits.Store(0)
 	req(c, "/public", "Cookie", "session=abc")
 	if o.hits.Load() != 0 {
 		t.Fatal("public entry not served to cookie request")
 	}
-	// Authorization bypasses entirely.
+
 	if w := req(c, "/fresh", "Authorization", "Bearer x"); w.Header().Get("X-Cache") != "BYPASS" {
 		t.Fatal("authorization not bypassed")
 	}

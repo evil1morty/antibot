@@ -14,16 +14,14 @@ import (
 	"time"
 )
 
-// Runner refreshes due feeds and writes them to the database.
 type Runner struct {
 	DB    *sql.DB
 	Fetch *Fetcher
 	Log   *slog.Logger
 
-	mu sync.Mutex // one update run at a time
+	mu sync.Mutex
 }
 
-// Status is a feed row with its bookkeeping, for listings.
 type Status struct {
 	Name         string `json:"name"`
 	Kind         string `json:"kind"`
@@ -38,7 +36,6 @@ type Status struct {
 	URL          string `json:"url"`
 }
 
-// List returns every feed's status.
 func (r *Runner) List(ctx context.Context) ([]Status, error) {
 	rs, err := r.DB.QueryContext(ctx, `SELECT name, kind, enabled, category, score, origin, refresh_hours,
 		COALESCE(last_success,''), last_count, last_error, url FROM feeds ORDER BY kind, name`)
@@ -103,8 +100,6 @@ func (r *Runner) setting(ctx context.Context, key string) string {
 	return v
 }
 
-// Update refreshes the named feeds (all due feeds when names is empty;
-// force ignores refresh_hours). It returns how many feeds changed data.
 func (r *Runner) Update(ctx context.Context, names []string, force bool) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -223,7 +218,6 @@ func (r *Runner) one(ctx context.Context, env Env, f Feed, force bool) (int, boo
 	return n, true, err
 }
 
-// DataVersion reads the counter bumped after every data change.
 func DataVersion(ctx context.Context, db *sql.DB) (int64, error) {
 	var v string
 	if err := db.QueryRowContext(ctx, "SELECT value FROM meta WHERE key = 'data_version'").Scan(&v); err != nil {
@@ -232,13 +226,11 @@ func DataVersion(ctx context.Context, db *sql.DB) (int64, error) {
 	return strconv.ParseInt(v, 10, 64)
 }
 
-// BumpDataVersion marks data as changed (e.g. after manual edits).
 func BumpDataVersion(ctx context.Context, db *sql.DB) error {
 	_, err := db.ExecContext(ctx, "UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'data_version'")
 	return err
 }
 
-// Run updates due feeds every interval while enabled() is true.
 func (r *Runner) Run(ctx context.Context, every time.Duration, enabled func() bool) {
 	tick := func() {
 		if enabled != nil && !enabled() {

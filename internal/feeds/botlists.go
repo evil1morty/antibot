@@ -166,8 +166,6 @@ func parseRegexLines(_ Env, f Feed, body []byte) (Result, error) {
 	return res, sc.Err()
 }
 
-// parseLiteralLines treats each non-comment line as a literal,
-// case-insensitive User-Agent substring.
 func parseLiteralLines(_ Env, f Feed, body []byte) (Result, error) {
 	var res Result
 	seen := map[string]bool{}

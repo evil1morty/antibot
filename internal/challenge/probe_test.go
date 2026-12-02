@@ -9,8 +9,7 @@ import (
 	"time"
 )
 
-// The generated JavaScript computes what Go expects (run in Node with a DOM
-// stub).
+// Runs in Node with a DOM stub.
 func TestProbeJSMatchesGo(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {

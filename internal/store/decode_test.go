@@ -5,16 +5,16 @@ import "testing"
 func TestTrapHitDecodes(t *testing.T) {
 	traps := []Trap{{Match: "contains", Pattern: "union select"}, {Match: "suffix", Pattern: ".env"}, {Match: "contains", Pattern: "<script"}}
 	for _, uri := range []string{
-		"/?q=%27%20union%20select%201",       // plain
-		"/?a=%zz&q=%27%20union%20select%201", // bad escape elsewhere
-		"/?q=%2527%2520union%2520select",     // double encoded
-		"/?q=1+union+select+2",               // '+'
-		"/?q=1/**/union/**/select",           // SQL comments
-		"/?q=1%0aunion%09select",             // whitespace tricks
-		"/?q=%u003cscript%u003e",             // %u
-		"/?q=&lt;script&gt;",                 // HTML entities
-		"/?q=%EF%BC%9Cscript%EF%BC%9E",       // fullwidth <
-		"/?q=UNION%20SELECT",                 // case
+		"/?q=%27%20union%20select%201",
+		"/?a=%zz&q=%27%20union%20select%201",
+		"/?q=%2527%2520union%2520select",
+		"/?q=1+union+select+2",
+		"/?q=1/**/union/**/select",
+		"/?q=1%0aunion%09select",
+		"/?q=%u003cscript%u003e",
+		"/?q=&lt;script&gt;",
+		"/?q=%EF%BC%9Cscript%EF%BC%9E", // fullwidth <
+		"/?q=UNION%20SELECT",
 	} {
 		if _, hit := TrapHit(traps, "/", uri, "", ""); !hit {
 			t.Errorf("missed %s", uri)

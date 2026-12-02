@@ -1,6 +1,3 @@
-// Package iprep is the in-memory IP reputation index built from ip_ranges.
-// The best hit per category counts once and categories add up, so
-// overlapping lists of one kind don't double count.
 package iprep
 
 import (
@@ -11,7 +8,6 @@ import (
 	"github.com/evil1morty/antibot/internal/ipset"
 )
 
-// Hit is a matching list.
 type Hit struct {
 	Feed     string `json:"feed"`
 	Category string `json:"category"`
@@ -24,14 +20,12 @@ type list struct {
 	set                  *ipset.Set
 }
 
-// Index is immutable once loaded.
 type Index struct {
 	lists  []list
 	byName map[string]*ipset.Set
 	total  int
 }
 
-// Load reads every enabled ip / bot_ip feed's ranges.
 func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	rs, err := db.QueryContext(ctx, "SELECT name, kind, category, score FROM feeds WHERE kind IN ('ip','bot_ip') AND enabled = 1")
 	if err != nil {
@@ -85,7 +79,6 @@ func loadSet(ctx context.Context, db *sql.DB, feed string) (*ipset.Set, error) {
 	return b.Build(), rs.Err()
 }
 
-// Lookup returns reputation hits (kind ip only).
 func (x *Index) Lookup(a netip.Addr) []Hit {
 	if x == nil || !a.IsValid() {
 		return nil
@@ -100,7 +93,6 @@ func (x *Index) Lookup(a netip.Addr) []Hit {
 	return out
 }
 
-// InFeed reports whether a is in the named feed (bot verification).
 func (x *Index) InFeed(name string, a netip.Addr) bool {
 	if x == nil {
 		return false
@@ -108,7 +100,6 @@ func (x *Index) InFeed(name string, a netip.Addr) bool {
 	return x.byName[name].Contains(a)
 }
 
-// Sizes reports merged ranges per feed.
 func (x *Index) Sizes() map[string]int {
 	out := map[string]int{}
 	if x == nil {
@@ -120,7 +111,6 @@ func (x *Index) Sizes() map[string]int {
 	return out
 }
 
-// Total is the number of merged ranges across feeds.
 func (x *Index) Total() int {
 	if x == nil {
 		return 0
@@ -128,7 +118,7 @@ func (x *Index) Total() int {
 	return x.total
 }
 
-// CategoryScore combines hits: max per category, summed over categories.
+// Max per category, summed over categories, so overlapping lists of one kind don't double count.
 func CategoryScore(hits []Hit) (int, []string) {
 	best := map[string]Hit{}
 	var order []string

@@ -43,13 +43,13 @@ func TestNewSignalChecks(t *testing.T) {
 			t.Errorf("%s not raised: %v", code, why)
 		}
 	}
-	// Background tab: 0x0 outer window is not suspicious when hidden.
+
 	s := good
 	s.Outer, s.Visibility = [2]int{0, 0}, "hidden"
 	if _, why := Score(s, ua, chrome, w); len(why) != 0 {
 		t.Fatalf("hidden tab flagged: %v", why)
 	}
-	// iOS: any engine claim is not judged (EU alternative engines).
+
 	if wantEngine(UAView{Family: "webkit", OS: "iOS"}) != "" || wantEngine(UAView{Family: "gecko"}) != "spidermonkey" {
 		t.Fatal("wantEngine")
 	}
@@ -116,8 +116,6 @@ func TestRendererStringRules(t *testing.T) {
 	}
 }
 
-// Firefox resistFingerprinting (LibreWolf/Mullvad/Tor) and Brave add noise
-// and fix the time zone on purpose: not bot tells.
 func TestPrivacyBrowsersNotPunished(t *testing.T) {
 	w := func(string) int { return 10 }
 	ff := UAView{Family: "gecko", EngineMajor: 151, OS: "macOS", AcceptLang: "en-US,en;q=0.5"}
@@ -128,7 +126,7 @@ func TestPrivacyBrowsersNotPunished(t *testing.T) {
 	if _, why := Score(rfp, ua, ff, w); len(why) != 0 {
 		t.Fatalf("RFP Firefox flagged: %v", why)
 	}
-	// The same noise on Chrome (not Brave) is judged.
+
 	cr := UAView{Family: "chromium", EngineMajor: 157, OS: "Linux"}
 	if _, why := Score(Signals{CanvasDiff: true, Brave: false}, "", cr, w); !contains(why, "js-canvas-noise") {
 		t.Fatalf("Chrome canvas noise not judged: %v", why)
@@ -150,8 +148,6 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// A non-WebKit engine on iOS (EU alternative browsers) isn't judged by the
-// JavaScriptCore checks.
 func TestIOSAlternativeEngine(t *testing.T) {
 	ios := UAView{Family: "webkit", OS: "iOS", Mobile: true}
 	s := Signals{Engine: "v8", HasUAData: true, EvalLen: 33, MaxTouch: 5}

@@ -76,9 +76,8 @@ func loadSecret(path string) ([]byte, error) {
 	return k, os.WriteFile(path, []byte(hex.EncodeToString(k)), 0o600)
 }
 
-// rotateTicketKeys derives a TLS session ticket key per UTC day from the
-// persistent secret, so resumption survives restarts. Yesterday's key still
-// decrypts; the stable JA4 ignores the PSK extension.
+// Keys derive from the persistent secret, so resumption survives restarts.
+// Yesterday's key still decrypts; the stable JA4 ignores the PSK extension.
 func rotateTicketKeys(ctx context.Context, l *netx.Listener, secret []byte) {
 	key := func(day int64) [32]byte {
 		m := hmac.New(sha256.New, secret)

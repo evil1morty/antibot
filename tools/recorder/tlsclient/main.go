@@ -1,4 +1,3 @@
-// Records every bogdanfinn/tls-client profile against fpcapture.
 // Run: go mod tidy && go run . (capture.test -> 127.0.0.1, no proxy)
 package main
 

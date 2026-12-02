@@ -187,7 +187,7 @@ func writeBots(ctx context.Context, tx *sql.Tx, f Feed, res Result) error {
 			}
 		}
 	}
-	// Verification feeds discovered in the catalogue (arcjet).
+
 	keep := map[string]bool{}
 	for _, nf := range res.BotFeeds {
 		keep[nf.Name] = true
@@ -233,8 +233,7 @@ func dedupe(in []string) []string {
 	return out
 }
 
-// writeChildren stores inline verification lists as child bot_ip feeds
-// (format "child": filled by their parent, never fetched).
+// Child feeds are filled by their parent, never fetched.
 func writeChildren(ctx context.Context, tx *sql.Tx, parent Feed, children map[string][]ipset.Range) error {
 	keep := map[string]bool{}
 	for name, ranges := range children {
@@ -286,8 +285,6 @@ func writeChildren(ctx context.Context, tx *sql.Tx, parent Feed, children map[st
 	return nil
 }
 
-// PruneOrphans deletes rows whose feed no longer exists in the feeds table
-// (manual rows are kept). It returns the number of rows removed.
 func (r *Runner) PruneOrphans(ctx context.Context) (int64, error) {
 	var total int64
 	for _, q := range []string{

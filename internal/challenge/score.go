@@ -9,7 +9,6 @@ import (
 	_ "time/tzdata" // zone rules inside the binary (no system zoneinfo needed)
 )
 
-// Score returns a risk score and the reason codes that fired (weight > 0).
 func Score(s Signals, headerUA string, u UAView, w Weights) (int, []string) {
 	score := 0
 	var why []string
@@ -143,8 +142,7 @@ func brandsHave(bs []Brand, major int) bool {
 	return false
 }
 
-// wantEngine is the JS engine the header UA implies ("" = don't judge; iOS
-// may ship non-WebKit engines in the EU).
+// iOS may ship non-WebKit engines in the EU.
 func wantEngine(u UAView) string {
 	if u.OS == "iOS" {
 		return ""
@@ -160,7 +158,6 @@ func wantEngine(u UAView) string {
 	return ""
 }
 
-// platformMismatch reports whether navigator.platform contradicts the UA's OS.
 func platformMismatch(os, plat string) bool {
 	if plat == "" {
 		return false
@@ -188,8 +185,6 @@ func hasBrand(bs []Brand, name string) bool {
 	return false
 }
 
-// sameBrands compares the Sec-CH-UA header ("Brand";v="1", ...) with the
-// brands JavaScript saw: the same browser produces the same set.
 func sameBrands(header string, bs []Brand) bool {
 	got := map[string]bool{}
 	for _, part := range strings.Split(header, ",") {
@@ -207,7 +202,6 @@ func sameBrands(header string, bs []Brand) bool {
 	return true
 }
 
-// firstLang is the first language tag of an Accept-Language header.
 func firstLang(al string) string {
 	first, _, _ := strings.Cut(al, ",")
 	tag, _, _ := strings.Cut(first, ";")
@@ -219,9 +213,8 @@ var (
 	glWindows    = regexp.MustCompile(`(?i)direct3d(9|11)`)
 )
 
-// glOSMismatch reports a renderer impossible on the UA's OS. Windows browsers
-// render through Direct3D (VMs too), so Mesa, Apple, Mali and PowerVR never
-// appear there, and only Windows reports Direct3D 9/11.
+// Windows browsers render through Direct3D (VMs too), so Mesa, Apple, Mali and
+// PowerVR never appear there, and only Windows reports Direct3D 9/11.
 func glOSMismatch(os, renderer string) bool {
 	switch {
 	case renderer == "" || os == "":
@@ -233,8 +226,7 @@ func glOSMismatch(os, renderer string) bool {
 	}
 }
 
-// oscpuMismatch reports whether Firefox's navigator.oscpu, which names the
-// real OS family, contradicts the UA's OS.
+// Firefox's navigator.oscpu names the real OS family.
 func oscpuMismatch(os, oscpu string) bool {
 	o := strings.ToLower(oscpu)
 	switch os {
@@ -248,8 +240,7 @@ func oscpuMismatch(os, oscpu string) bool {
 	return false
 }
 
-// tzOffsetsWrong reports whether the UTC offsets on Jan 1 and Jul 1 disagree
-// with the IANA zone, as they do when only the zone name is spoofed.
+// Spoofing only the zone name leaves the real Jan 1 and Jul 1 offsets behind.
 func tzOffsetsWrong(tz string, offs []int, now time.Time) bool {
 	if tz == "" || len(offs) < 2 {
 		return false
@@ -267,8 +258,6 @@ func tzOffsetsWrong(tz string, offs []int, now time.Time) bool {
 	return false
 }
 
-// SoftwareRenderer reports whether a WebGL renderer string names a CPU
-// rasteriser.
 func SoftwareRenderer(renderer string) bool {
 	r := strings.ToLower(renderer)
 	for _, k := range []string{"swiftshader", "llvmpipe", "softpipe", "basic render driver", "lavapipe"} {
@@ -281,8 +270,8 @@ func SoftwareRenderer(renderer string) bool {
 
 var vmRenderer = regexp.MustCompile(`(?i)microsoft basic render|vmware|virtualbox|parallels`)
 
-// malformedRenderer reports renderer shapes no real driver produces, left by
-// randomised or hand-typed spoofs (idea from CreepJS, MIT).
+// Shapes no real driver produces, left by randomised or hand-typed spoofs
+// (idea from CreepJS, MIT).
 func malformedRenderer(r string) bool {
 	if r == "" {
 		return false
@@ -293,8 +282,8 @@ func malformedRenderer(r string) bool {
 	return strings.HasPrefix(r, "ANGLE") && !strings.HasPrefix(r, "ANGLE (")
 }
 
-// PrivacyMode reports Brave or Firefox with resistFingerprinting (LibreWolf,
-// Mullvad, Tor Browser), whose odd values are privacy features, not bot tells.
+// Brave and resistFingerprinting Firefox (LibreWolf, Mullvad, Tor Browser) report
+// odd values as privacy features, not bot tells.
 func PrivacyMode(s Signals, u UAView) bool {
 	if s.Brave {
 		return true
@@ -313,8 +302,6 @@ func hasAny(list []string, want ...string) bool {
 	return false
 }
 
-// validDeviceMemory reports whether v is one of the power-of-two buckets
-// browsers report.
 func validDeviceMemory(v float64) bool {
 	for _, ok := range []float64{0.25, 0.5, 1, 2, 4, 8, 16, 32, 64} {
 		if v == ok {
@@ -324,7 +311,6 @@ func validDeviceMemory(v float64) bool {
 	return false
 }
 
-// langListed reports whether the Intl locale's language is in langs.
 func langListed(locale string, langs []string) bool {
 	base := strings.ToLower(strings.SplitN(locale, "-", 2)[0])
 	for _, l := range langs {

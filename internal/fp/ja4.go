@@ -1,5 +1,3 @@
-// Package fp computes passive client fingerprints: JA4 (TLS ClientHello) and
-// the Akamai HTTP/2 fingerprint plus first-request header order.
 package fp
 
 import (
@@ -11,22 +9,19 @@ import (
 	"strings"
 )
 
-// Hello is the subset of a TLS ClientHello that JA4 needs, in wire order.
 type Hello struct {
 	QUIC       bool
-	Versions   []uint16 // supported_versions values (or the legacy version)
+	Versions   []uint16
 	Ciphers    []uint16
 	Extensions []uint16
 	SigAlgs    []uint16
 	ALPN       []string
-	// JA3 inputs.
+
 	Curves               []uint16
 	Points               []uint8
 	HasSupportedVersions bool
 }
 
-// HelloFromInfo converts crypto/tls's ClientHelloInfo, whose extension list
-// (Go 1.24+) is all JA4 needs beyond the classic fields.
 func HelloFromInfo(h *tls.ClientHelloInfo) Hello {
 	out := Hello{
 		Versions:   h.SupportedVersions,
@@ -59,27 +54,22 @@ const (
 	extTicket    = 0x0023 // session_ticket: Firefox drops it when resuming
 )
 
-// unstable reports extensions that depend on session state, not on the
-// client; the stable JA4 drops them.
 func unstable(e uint16) bool {
 	return e == extPadding || e == extPSK || e == extEarlyData || e == extTicket
 }
 
-// JA4 holds the TLS fingerprint variants.
 type JA4 struct {
 	// Full is the spec JA4 (FoxIO, BSD-3).
 	Full string `json:"ja4"`
-	// Stable drops pre_shared_key, early_data, padding and session_ticket
-	// before counting and hashing, so a resumed session matches a fresh one
-	// (Firefox swaps 0x0023 for 0x0029 when resuming).
+	// Stable drops pre_shared_key, early_data, padding and session_ticket so a resumed
+	// session matches a fresh one (Firefox swaps 0x0023 for 0x0029 when resuming).
 	Stable string `json:"ja4_stable"`
-	// Raw is JA4_r (sorted, unhashed) for debugging.
+
 	Raw string `json:"ja4_r"`
-	// JA3 is the classic MD5 fingerprint (tools/malware only; see JA3).
+
 	JA3 string `json:"ja3"`
 }
 
-// Compute returns the JA4 variants for a ClientHello.
 func Compute(h Hello) JA4 {
 	exts := noGrease(h.Extensions)
 	stable := make([]uint16, 0, len(exts))
@@ -185,7 +175,7 @@ func version(vs []uint16) string {
 	return "00"
 }
 
-// versionRank orders TLS and DTLS versions (DTLS numbers count down).
+// DTLS version numbers count down.
 func versionRank(v uint16) int {
 	if v >= 0xfe00 {
 		return int(0xffff - v)

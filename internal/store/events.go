@@ -7,7 +7,6 @@ import (
 	"time"
 )
 
-// Event is one logged decision.
 type Event struct {
 	TS      time.Time `json:"ts"`
 	IP      string    `json:"ip"`
@@ -28,7 +27,6 @@ type Event struct {
 
 var dropped atomic.Int64
 
-// LogEvent queues an event without blocking the request path.
 func (s *Store) LogEvent(e Event) {
 	select {
 	case s.evq <- e:
@@ -37,10 +35,8 @@ func (s *Store) LogEvent(e Event) {
 	}
 }
 
-// DroppedEvents is the number of events dropped because the queue was full.
 func DroppedEvents() int64 { return dropped.Load() }
 
-// RunEventWriter batches queued events into SQLite and prunes old ones.
 func (s *Store) RunEventWriter(ctx context.Context, onErr func(error)) {
 	flush := time.NewTicker(time.Second)
 	prune := time.NewTicker(time.Hour)
@@ -112,7 +108,6 @@ func (s *Store) insertEvents(ctx context.Context, evs []Event) error {
 	return tx.Commit()
 }
 
-// RecentEvents returns the newest events, optionally filtered by action/IP.
 func (s *Store) RecentEvents(ctx context.Context, action, ip string, limit int) ([]Event, error) {
 	q := "SELECT ts, ip, method, host, path, action, score, reasons, ja4, h2, ua, observe, asn, org, cc FROM events WHERE 1=1"
 	var args []any
@@ -149,7 +144,6 @@ func (s *Store) RecentEvents(ctx context.Context, action, ip string, limit int) 
 	return out, rs.Err()
 }
 
-// ActionCounts summarises events since t.
 func (s *Store) ActionCounts(ctx context.Context, since time.Time) (map[string]int, error) {
 	rs, err := s.DB.QueryContext(ctx, "SELECT action, COUNT(*) FROM events WHERE ts >= ? GROUP BY action",
 		since.UTC().Format(time.RFC3339Nano))

@@ -31,8 +31,7 @@ func (e *Engine) serveChallenge(w http.ResponseWriter, r *http.Request, rules *s
 		io.WriteString(w, `{"error":"challenge_required"}`)
 		return
 	}
-	// One extra proof-of-work bit per challenge_bits_per points of risk,
-	// capped; phones get half the cap because their CPUs are slow.
+	// Phones get half the extra-bit cap: their CPUs are slow.
 	s := rules.Settings
 	extra := 0
 	if s.ChallengeBitsPer > 0 {
@@ -127,7 +126,6 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 		}
 	}
 
-	// A pixel hash learned for another GPU vendor or OS.
 	if res.Fatal == "" && e.GPU != nil && sub.Signals.GLX && !challenge.PrivacyMode(sub.Signals, view) {
 		vm, om := e.GPU.Index().Verdict(sub.Signals.GLHash, gpu.Vendor(sub.Signals.GLRenderer), f.ua.OS)
 		for code, hit := range map[string]bool{"js-gl-hash-vendor-mismatch": vm, "js-gl-hash-os-mismatch": om} {
@@ -165,7 +163,7 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 		writeJSON(http.StatusForbidden, map[string]any{"ok": false, "button": e.Iss.IssueButton(e.bind(f), res.Return)})
 		return
 	case !res.OK && !hardReason(res.Reasons, rules) && res.Score < rules.Settings.ContinueMaxScore && res.Button:
-		res.OK = true // clicked through the gray zone: short clearance below
+		res.OK = true
 		d.Reasons = append(d.Reasons, "continue-click")
 	case !res.OK:
 		failed()
@@ -175,7 +173,6 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 		return
 	}
 
-	// A pass with any signal raised gets a shorter clearance.
 	var short time.Duration
 	if res.Score > 0 {
 		short = time.Duration(rules.Settings.ClearanceBorderlineMin) * time.Minute
@@ -215,8 +212,7 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 	writeJSON(http.StatusOK, map[string]any{"ok": true, "return": res.Return})
 }
 
-// learnable reports whether f's tuple may be promoted to the allowlist. Known
-// tool, library and malware fingerprints never are, however often they pass.
+// Tool, library and malware fingerprints are never promoted, however often they pass.
 func (e *Engine) learnable(f facts) bool {
 	d := e.Data()
 	if d == nil || f.tls == nil {
@@ -234,8 +230,7 @@ func (e *Engine) learnable(f facts) bool {
 	return true
 }
 
-// hardReason reports whether any reason weighs 100 or more: a tell no real
-// browser produces, which never gets the click-to-continue round.
+// Weight 100+ is a tell no real browser produces: no click-to-continue round.
 func hardReason(reasons []string, rules *store.Rules) bool {
 	for _, r := range reasons {
 		if rules.W(r) >= 100 {

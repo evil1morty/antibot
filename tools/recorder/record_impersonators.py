@@ -1,15 +1,6 @@
 #!/usr/bin/env python3
-"""Record what browser-impersonation libraries and plain HTTP clients send.
-
-Requests go only to the local fpcapture server (proxies disabled). Each run
-is labelled "<library>-<target>" so its JA4 / HTTP/2 / header order can be
-compared with the real-browser recordings by export.py.
-
-  pip install curl_cffi rnet requests httpx
-  python3 record_impersonators.py [plain] [curl_cffi] [rnet]
-
-capture.test must resolve to 127.0.0.1 (add it to /etc/hosts).
-"""
+# pip install curl_cffi rnet requests httpx; capture.test must resolve to 127.0.0.1 (/etc/hosts)
+# python3 record_impersonators.py [plain] [curl_cffi] [rnet]
 import asyncio, os, ssl, subprocess, sys
 
 URL = "https://capture.test:8443/r?label={label}"

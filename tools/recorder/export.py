@@ -1,18 +1,5 @@
 #!/usr/bin/env python3
-"""Turn fpcapture's records.jsonl into seeds/recordings.jsonl for the
-"recorded" feed.
-
-Real browsers (labels chrome-*/firefox-*) -> kind browser, allowlist seed.
-Impersonators (curl_cffi-*, rnet-*, tls-client-*) and plain clients:
-  * tuple (ja4_stable, h2) identical to a real recording        -> unknown (perfect copy)
-  * plain clients                                                -> library
-  * profiles that claim no browser (okhttp, app profiles)        -> tool
-  * claims a browser but uses an ALPN no browser sends on TCP     -> tool
-  * any other browser claim (versions we did not record, Safari,
-    iOS, Android...): may be an exact copy, so never penalised    -> unknown
-
-  python3 export.py records.jsonl > recordings.jsonl
-"""
+# python3 export.py records.jsonl > recordings.jsonl
 import json, re, sys
 from collections import defaultdict
 

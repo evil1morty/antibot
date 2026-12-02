@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// syn4 builds an IPv4 SYN with the given TTL, IPID, window and options.
 func syn4(ttl uint8, ipid uint16, df bool, window uint16, opts []byte) []byte {
 	for len(opts)%4 != 0 {
 		opts = append(opts, 0)

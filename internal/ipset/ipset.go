@@ -1,5 +1,3 @@
-// Package ipset is a compact, immutable set of IP ranges (IPv4 stored as
-// IPv4-mapped IPv6) with O(log n) lookups, built for millions of entries.
 package ipset
 
 import (
@@ -10,7 +8,6 @@ import (
 	"strings"
 )
 
-// U128 is an IPv6 address (or IPv4-mapped) as two words.
 type U128 struct{ Hi, Lo uint64 }
 
 func (a U128) less(b U128) bool { return a.Hi < b.Hi || (a.Hi == b.Hi && a.Lo < b.Lo) }
@@ -35,7 +32,6 @@ func (a U128) dec() (U128, bool) {
 	return U128{a.Hi, a.Lo - 1}, true
 }
 
-// FromAddr converts an address (IPv4 becomes ::ffff:a.b.c.d).
 func FromAddr(a netip.Addr) U128 {
 	b := a.Unmap().As16()
 	if a.Unmap().Is4() {
@@ -44,7 +40,6 @@ func FromAddr(a netip.Addr) U128 {
 	return U128{binary.BigEndian.Uint64(b[:8]), binary.BigEndian.Uint64(b[8:])}
 }
 
-// Bytes encodes a as 16 bytes (for storage).
 func (a U128) Bytes() []byte {
 	b := make([]byte, 16)
 	binary.BigEndian.PutUint64(b[:8], a.Hi)
@@ -52,7 +47,6 @@ func (a U128) Bytes() []byte {
 	return b
 }
 
-// FromBytes decodes 16 bytes.
 func FromBytes(b []byte) (U128, error) {
 	if len(b) != 16 {
 		return U128{}, errors.New("ipset: need 16 bytes")
@@ -60,10 +54,9 @@ func FromBytes(b []byte) (U128, error) {
 	return U128{binary.BigEndian.Uint64(b[:8]), binary.BigEndian.Uint64(b[8:])}, nil
 }
 
-// Range is an inclusive address range.
+// Inclusive at both ends.
 type Range struct{ Lo, Hi U128 }
 
-// PrefixRange converts a prefix.
 func PrefixRange(p netip.Prefix) Range {
 	p = p.Masked()
 	a := p.Addr().Unmap()
@@ -89,8 +82,6 @@ func PrefixRange(p netip.Prefix) Range {
 	return Range{lo, hi}
 }
 
-// Parse accepts "1.2.3.4", "1.2.3.0/24", "2001:db8::/32", "1.2.3.4-1.2.3.9",
-// "1.2.3.4:8080" and "http://1.2.3.4:8080". ok is false for anything else.
 func Parse(s string) (Range, bool) {
 	s = strings.TrimSpace(s)
 	if i := strings.Index(s, "://"); i >= 0 {
@@ -132,16 +123,12 @@ func Parse(s string) (Range, bool) {
 	return Range{}, false
 }
 
-// Builder accumulates ranges.
 type Builder struct{ r []Range }
 
-// Add appends a range.
 func (b *Builder) Add(r Range) { b.r = append(b.r, r) }
 
-// Len is the number of ranges added so far.
 func (b *Builder) Len() int { return len(b.r) }
 
-// Build sorts and merges overlapping/adjacent ranges.
 func (b *Builder) Build() *Set {
 	r := b.r
 	b.r = nil
@@ -159,7 +146,7 @@ func (b *Builder) Build() *Set {
 		if n := len(out); n > 0 {
 			last := &out[n-1]
 			next, ok := last.Hi.inc()
-			if !ok || !next.less(x.Lo) { // overlaps or adjacent
+			if !ok || !next.less(x.Lo) {
 				if last.Hi.less(x.Hi) {
 					last.Hi = x.Hi
 				}
@@ -168,8 +155,7 @@ func (b *Builder) Build() *Set {
 		}
 		out = append(out, x)
 	}
-	// IPv4 (::ffff:0:0/96) ranges are stored as uint32 pairs: 8 bytes
-	// instead of 32 for the bulk of every list.
+	// IPv4 ranges as uint32 pairs: 8 bytes instead of 32 for the bulk of every list.
 	s := &Set{}
 	for _, x := range out {
 		if isV4(x.Lo) && isV4(x.Hi) {
@@ -188,13 +174,11 @@ func isV4(u U128) bool { return u.Hi == v4Hi && u.Lo>>32 == 0xffff }
 
 type r4 struct{ lo, hi uint32 }
 
-// Set is immutable and safe for concurrent use.
 type Set struct {
 	v4 []r4
 	v6 []Range
 }
 
-// Len is the number of merged ranges.
 func (s *Set) Len() int {
 	if s == nil {
 		return 0
@@ -202,7 +186,6 @@ func (s *Set) Len() int {
 	return len(s.v4) + len(s.v6)
 }
 
-// Ranges returns the merged ranges (allocates; for storage, not lookups).
 func (s *Set) Ranges() []Range {
 	if s == nil {
 		return nil
@@ -214,7 +197,6 @@ func (s *Set) Ranges() []Range {
 	return append(out, s.v6...)
 }
 
-// Contains reports whether a is in the set.
 func (s *Set) Contains(a netip.Addr) bool {
 	if s == nil || !a.IsValid() {
 		return false
@@ -222,7 +204,6 @@ func (s *Set) Contains(a netip.Addr) bool {
 	return s.ContainsU(FromAddr(a))
 }
 
-// ContainsU is Contains for a pre-converted address.
 func (s *Set) ContainsU(u U128) bool {
 	if s == nil {
 		return false
@@ -252,9 +233,7 @@ func (s *Set) ContainsU(u U128) bool {
 	return i > 0 && !s.v6[i-1].Hi.less(u)
 }
 
-// Flatten turns nested or overlapping ranges into sorted, disjoint segments,
-// each a copy of the winning element (rng returns an element's range). The
-// inner range wins when nested, the later-starting one on partial overlap.
+// The inner range wins when nested, the later-starting one on partial overlap.
 func Flatten[T any](in []T, rng func(*T) *Range) []T {
 	slices.SortStableFunc(in, func(a, b T) int {
 		ra, rb := rng(&a), rng(&b)
@@ -272,7 +251,7 @@ func Flatten[T any](in []T, rng func(*T) *Range) []T {
 	})
 	out := make([]T, 0, len(in))
 	var stack []T
-	var cur U128  // first address not emitted yet
+	var cur U128
 	done := false // cur overflowed past the top of the address space
 	emit := func(lo, hi U128, v T) {
 		if done || hi.less(lo) {

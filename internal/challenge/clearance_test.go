@@ -38,7 +38,7 @@ func TestClearanceDualStack(t *testing.T) {
 	if ok, _, _ := is.CheckClearance(c+"x", fp, v4); ok {
 		t.Fatal("tampered cookie must fail")
 	}
-	// An old cookie with an empty IPv6 slot can't be carried to new networks.
+
 	_, h4 := is.prefixHash(v4)
 	old := time.Now().Add(-SlotFillWindow - time.Minute)
 	stale := is.clearance("id", old.Unix(), time.Now().Add(time.Hour).Unix(), fp, h4, "")

@@ -1,4 +1,4 @@
-// npm install axios got node-fetch superagent got-scraping undici
+// npm install axios got node-fetch superagent got-scraping undici && node run.mjs
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 for (const k of Object.keys(process.env)) if (k.toLowerCase().includes("proxy")) delete process.env[k];
 import https from "node:https";

@@ -20,7 +20,6 @@ import (
 	"github.com/evil1morty/antibot/internal/ua"
 )
 
-// evaluation is the state of one request's decision.
 type evaluation struct {
 	e     *Engine
 	r     *http.Request
@@ -30,15 +29,13 @@ type evaluation struct {
 	data  *dataset.Data
 
 	d          Decision
-	soft       int  // part of d.Score from soft weights
-	cleared    bool // valid, unrevoked clearance cookie
-	trusted    bool // fingerprint alone may admit (admit_on_fingerprint)
+	soft       int
+	cleared    bool
+	trusted    bool
 	match      allowlist.Match
-	scoreCodes []string // codes of bots whose policy is "score"
+	scoreCodes []string
 }
 
-// decide runs the pipeline: hard gates and identity first (they may end
-// the evaluation), then scoring stages, then the verdict.
 func (e *Engine) decide(ctx context.Context, r *http.Request, rules *store.Rules, f *facts) Decision {
 	v := &evaluation{e: e, r: r, rules: rules, s: rules.Settings, f: f, data: e.Data()}
 	if v.gate() || v.identify(ctx) {
@@ -61,7 +58,6 @@ func (v *evaluation) add(code string) {
 	}
 }
 
-// end sets the action and reports true, so stages can `return v.end(...)`.
 func (v *evaluation) end(action, why string) bool {
 	v.d.Action = action
 	if why != "" {
@@ -70,8 +66,6 @@ func (v *evaluation) end(action, why string) bool {
 	return true
 }
 
-// gate applies manual IP rules, the honeypot and traps, path checks, the
-// penalty box, the clearance cookie, rate limits and country rules.
 func (v *evaluation) gate() bool {
 	e, r, f, s := v.e, v.r, v.f, v.s
 	if v.rules.IPAllow.Contains(f.ip) {
@@ -137,7 +131,6 @@ func (v *evaluation) gate() bool {
 	return false
 }
 
-// identify applies User-Agent deny rules, the bot catalogue and exempt paths.
 func (v *evaluation) identify(ctx context.Context) bool {
 	r, f := v.r, v.f
 	if f.uaRaw == "" {
@@ -161,7 +154,7 @@ func (v *evaluation) identify(ctx context.Context) bool {
 func (v *evaluation) bots(ctx context.Context) bool {
 	e, r, f, data := v.e, v.r, v.f, v.data
 	matched := data.Bots.Match(f.uaRaw)
-	// Operator overrides beat catalogue categories.
+
 	var overridden []*bots.Bot
 	for _, b := range matched {
 		if b.Override {
@@ -218,7 +211,6 @@ func (v *evaluation) bots(ctx context.Context) bool {
 	return false
 }
 
-// passive scores what the connection and the UA string say on their own.
 func (v *evaluation) passive() {
 	r, f := v.r, v.f
 	if f.tls == nil {
@@ -285,8 +277,6 @@ func (v *evaluation) passive() {
 	}
 }
 
-// fingerprints scores the allowlist match, known fingerprints, the network's
-// engine family against the UA's, and header consistency.
 func (v *evaluation) fingerprints() {
 	e, r, f, data := v.e, v.r, v.f, v.data
 	entry, match := e.Allow.Lookup(f.ja4, f.h2)
@@ -331,8 +321,6 @@ func (v *evaluation) fingerprints() {
 	}
 }
 
-// known scores known JA4/JA3 fingerprints and returns the engine family of
-// an exactly known browser tuple ("" if none).
 func (v *evaluation) known() ua.Family {
 	f, data := v.f, v.data
 	browser, tool, malware := false, false, false
@@ -386,8 +374,6 @@ func (v *evaluation) known() ua.Family {
 	return ""
 }
 
-// consistency scores signals across requests and layers: proxy RTT, UA
-// rotation, TLS version ranges and the TCP stack.
 func (v *evaluation) consistency() {
 	e, f, s := v.e, v.f, v.s
 	// A SOCKS/CONNECT proxy ends TCP near us; TLS continues to the client.
@@ -419,8 +405,7 @@ func (v *evaluation) consistency() {
 	v.tcp()
 }
 
-// versions compares the UA's major version with the range learned for its
-// JA4. Only Chromium and Gecko ship their own TLS; Safari uses the OS's.
+// Only Chromium and Gecko ship their own TLS; Safari uses the OS's.
 func (v *evaluation) versions() {
 	e, f, s := v.e, v.f, v.s
 	if f.ja4 == "" || f.ua.Browser == "" || f.ua.Major == 0 || (f.ua.Family != ua.Chromium && f.ua.Family != ua.Gecko) {
@@ -433,7 +418,7 @@ func (v *evaluation) versions() {
 	if f.ua.Major < vr.Min-s.VersionTolerance {
 		v.add("ua-version-mismatch")
 	}
-	// A newer UA on a TLS stack the browser has since replaced.
+
 	if f.ua.Major > vr.Max+s.VersionTolerance {
 		if next, ok := e.Allow.NewerGeneration(f.ua.Browser, vr.Max, s.VersionMinPasses); ok && f.ua.Major >= next {
 			v.add("ua-version-stale-tls")
@@ -441,7 +426,6 @@ func (v *evaluation) versions() {
 	}
 }
 
-// tcp scores OS and scanner signatures from the client's SYN (Linux only).
 func (v *evaluation) tcp() {
 	f, data := v.f, v.data
 	if f.tcp == nil {
@@ -469,7 +453,6 @@ func (v *evaluation) tcp() {
 	}
 }
 
-// reputation adds IP and ASN feed scores (highest per category, summed).
 // Non-public addresses are skipped because bogon lists contain them.
 func (v *evaluation) reputation() {
 	f, data := v.f, v.data
@@ -485,9 +468,8 @@ func (v *evaluation) reputation() {
 	v.d.Reasons = append(v.d.Reasons, why...)
 }
 
-// conclude picks the verdict. A cleared client is admitted even if
-// shared-network signals piled up (hard denies have already returned); soft
-// weights alone never deny.
+// A cleared client is admitted even if shared-network signals piled up (hard
+// denies have already returned); soft weights alone never deny.
 func (v *evaluation) conclude() Decision {
 	s := v.s
 	switch {
@@ -503,7 +485,6 @@ func (v *evaluation) conclude() Decision {
 	return v.d
 }
 
-// verifyBot checks a bot's ASNs, published IP ranges, then reverse DNS.
 func (e *Engine) verifyBot(ctx context.Context, d *dataset.Data, b *bots.Bot, ip netip.Addr, asn int) bool {
 	for _, a := range b.VerifyASNs {
 		if asn != 0 && asn == a {
@@ -530,7 +511,6 @@ func pathExempt(p string, prefixes []string) bool {
 	return false
 }
 
-// hasDotSegment reports "." or ".." path segments ("/" or "\" separated).
 func hasDotSegment(p string) bool {
 	for _, seg := range strings.FieldsFunc(p, func(r rune) bool { return r == '/' || r == '\\' }) {
 		if seg == "." || seg == ".." {
@@ -540,8 +520,6 @@ func hasDotSegment(p string) bool {
 	return false
 }
 
-// badIP reports whether the client's reputation disqualifies a UA-only bot
-// claim.
 func badIP(d *dataset.Data, f *facts) bool {
 	if d == nil {
 		return false
@@ -555,7 +533,6 @@ func badIP(d *dataset.Data, f *facts) bool {
 	return f.asn.Category == "drop"
 }
 
-// rawHasExt reports whether a JA4_r extension list contains ext (4 hex digits).
 func rawHasExt(raw, ext string) bool {
 	parts := strings.SplitN(raw, "_", 4)
 	if len(parts) < 3 {

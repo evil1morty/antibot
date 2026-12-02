@@ -56,7 +56,6 @@ func backend(cfg *Config, inject func() (string, string)) (http.Handler, error) 
 	return rp, nil
 }
 
-// bufPool reuses ReverseProxy copy buffers.
 type bufPool struct{}
 
 var bufs = sync.Pool{New: func() any { b := make([]byte, 32<<10); return &b }}
@@ -65,8 +64,7 @@ func (bufPool) Get() []byte { return *(bufs.Get().(*[]byte)) }
 
 func (bufPool) Put(b []byte) { bufs.Put(&b) }
 
-// securityHeaders adds safe defaults for a static site (an upstream app
-// sets its own). HSTS is skipped for self-signed development certificates.
+// HSTS is skipped for self-signed development certificates.
 func securityHeaders(next http.Handler, hsts bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()

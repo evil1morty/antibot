@@ -1,16 +1,6 @@
 #!/usr/bin/env python3
-"""Record real browser fingerprints against fpcapture (Linux).
-
-Chrome for Testing (latest build per major) and Firefox (latest release per
-major) are downloaded, run headless once against https://capture.test:8443/r
-and deleted. Results land in records.jsonl (written by fpcapture).
-
-  python3 record_browsers.py chrome 113 160
-  python3 record_browsers.py firefox 78 200
-
-Environment: RECORDER_DIR (default: this directory) must contain ca.pem and
-records.jsonl from fpcapture -dir.
-"""
+# python3 record_browsers.py chrome 113 160 | firefox 78 200   (Linux)
+# RECORDER_DIR (default: this directory) must hold ca.pem and records.jsonl from fpcapture -dir.
 import json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.request, zipfile
 
 DIR = os.environ.get("RECORDER_DIR", os.path.dirname(os.path.abspath(__file__)))

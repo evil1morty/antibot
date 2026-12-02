@@ -8,9 +8,7 @@ import (
 	"github.com/evil1morty/antibot/internal/ua"
 )
 
-// rotation counts the distinct User-Agents and engine families one client
-// stack presents within a window. Scrapers rotate UA strings while their TLS,
-// HTTP/2 and TCP fingerprints stay the same.
+// Scrapers rotate UA strings while their TLS, HTTP/2 and TCP fingerprints stay the same.
 type rotation struct {
 	mu sync.Mutex
 	m  map[string]*rotEntry
@@ -27,8 +25,6 @@ const (
 	rotMaxUAs  = 64
 )
 
-// observe records ua for key and returns the distinct UA and engine-family
-// counts in the current window.
 func (r *rotation) observe(key, uaStr string, fam ua.Family, win time.Duration) (uas, families int) {
 	h := fnv.New64a()
 	h.Write([]byte(uaStr))

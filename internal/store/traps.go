@@ -6,14 +6,10 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// Trap is a probe pattern: prefix/suffix match the lower-cased path,
-// contains matches the lower-cased raw and decoded request URI, the
-// User-Agent and the Referer.
 type Trap struct {
 	Pattern, Match string
 }
 
-// TrapHit reports the first trap a request hits.
 func TrapHit(traps []Trap, path, rawURI, ua, referer string) (Trap, bool) {
 	if len(traps) == 0 {
 		return Trap{}, false
@@ -39,7 +35,7 @@ func TrapHit(traps []Trap, path, rawURI, ua, referer string) (Trap, bool) {
 					return t, true
 				}
 			}
-		default: // prefix
+		default:
 			for _, p := range paths {
 				if strings.HasPrefix(p, t.Pattern) {
 					return t, true

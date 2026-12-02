@@ -1,6 +1,3 @@
-// Package cache is a small, conservative shared HTTP cache in front of the
-// upstream: it stores only what the origin marks cacheable, coalesces
-// concurrent misses and supports stale-while-revalidate.
 package cache
 
 import (
@@ -13,7 +10,6 @@ import (
 	"time"
 )
 
-// MaxObject is the largest body stored; bigger responses stream through.
 const MaxObject = 2 << 20
 
 var cacheableStatus = map[int]bool{200: true, 203: true, 204: true, 300: true, 301: true, 308: true, 404: true, 405: true, 410: true, 414: true, 501: true}
@@ -23,7 +19,7 @@ type item struct {
 	header     http.Header
 	body       []byte
 	stored     time.Time
-	age0       time.Duration // Age the origin reported
+	age0       time.Duration
 	ttl        time.Duration
 	swr, sie   time.Duration // stale-while-revalidate, stale-if-error
 	public     bool          // may serve requests that carry cookies
@@ -32,7 +28,6 @@ type item struct {
 
 func (it *item) size() int64 { return int64(len(it.body)) + 512 }
 
-// Cache wraps an upstream handler. Safe for concurrent use.
 type Cache struct {
 	next   http.Handler
 	budget int64
@@ -40,19 +35,17 @@ type Cache struct {
 
 	mu       sync.Mutex
 	items    map[string]*item
-	vary     map[string][]string // base key -> header names the origin varies on
+	vary     map[string][]string
 	used     int64
 	inflight map[string]chan struct{}
 }
 
-// New caches next's responses within budget bytes (<= 0 disables caching).
 func New(next http.Handler, budget int64) *Cache {
 	return &Cache{next: next, budget: budget, now: time.Now,
 		items: map[string]*item{}, vary: map[string][]string{}, inflight: map[string]chan struct{}{}}
 }
 
-// ServeHTTP ignores request Cache-Control, as most shared caches do, so
-// clients can't force origin load.
+// Request Cache-Control is ignored, as most shared caches do, so clients can't force origin load.
 func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c.budget <= 0 || (r.Method != http.MethodGet && r.Method != http.MethodHead) ||
 		r.Header.Get("Authorization") != "" || r.Header.Get("Range") != "" || r.Header.Get("Upgrade") != "" {
@@ -102,8 +95,6 @@ func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// tryServe answers from the cache when possible (fresh, or stale within
-// stale-while-revalidate, which also starts one background refresh).
 func (c *Cache) tryServe(w http.ResponseWriter, r *http.Request, key, base string, creds bool) bool {
 	now := c.now()
 	c.mu.Lock()
@@ -157,8 +148,6 @@ func etagMatch(inm, et string) bool {
 	return false
 }
 
-// refresh revalidates a stale entry once, in the background. A 5xx within
-// stale-if-error keeps the old copy.
 func (c *Cache) refresh(key, base string, r *http.Request, it *item) {
 	c.mu.Lock()
 	if it.refreshing {
@@ -191,8 +180,6 @@ func (c *Cache) refresh(key, base string, r *http.Request, it *item) {
 	}()
 }
 
-// key is the base key plus the request's values of the headers the origin
-// said it varies on.
 func (c *Cache) key(base string, r *http.Request) string {
 	c.mu.Lock()
 	names := c.vary[base]
@@ -216,8 +203,7 @@ func varyKey(base string, names []string, r *http.Request) string {
 	return b.String()
 }
 
-// normAE reduces Accept-Encoding to the sorted set of codings that matter,
-// so spacing and q-value differences don't fragment the cache.
+// Only the codings that matter, sorted, so spacing and q-value differences don't fragment the cache.
 func normAE(v string) string {
 	var out []string
 	for _, part := range strings.Split(strings.ToLower(v), ",") {
@@ -234,7 +220,6 @@ func normAE(v string) string {
 	return strings.Join(slices.Compact(out), ",")
 }
 
-// directives parses Cache-Control into name -> value.
 func directives(cc string) map[string]string {
 	d := map[string]string{}
 	for _, part := range strings.Split(cc, ",") {
@@ -261,9 +246,6 @@ func seconds(d map[string]string, k string) (time.Duration, bool) {
 var hopByHop = []string{"Connection", "Keep-Alive", "Proxy-Connection", "Proxy-Authenticate", "Proxy-Authorization",
 	"Te", "Trailer", "Transfer-Encoding", "Upgrade", "Age", "X-Cache"}
 
-// store keeps a response only if the origin marked it cacheable (s-maxage,
-// max-age or Expires) and not private, no-store, no-cache, Set-Cookie or
-// "Vary: *". For a request with cookies it must also be public or s-maxage.
 func (c *Cache) store(base string, r *http.Request, status int, h http.Header, body []byte, creds bool) {
 	if !cacheableStatus[status] || body == nil && status != http.StatusNoContent || len(h.Values("Set-Cookie")) > 0 {
 		return
@@ -341,7 +323,6 @@ func (c *Cache) store(base string, r *http.Request, status int, h http.Header, b
 	c.used += it.size()
 }
 
-// tee passes a response through while keeping a copy (up to MaxObject).
 type tee struct {
 	http.ResponseWriter
 	capture bool

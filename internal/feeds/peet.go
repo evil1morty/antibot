@@ -15,11 +15,10 @@ import (
 	"github.com/evil1morty/antibot/internal/ua"
 )
 
-// parsePeetTar reads a tarball of tls.peet.ws-style capture JSON files.
 // Scraper authors test impersonation on public checkers, so UA labels are
 // untrusted: tuples are stored as "unknown" with their UA breakdown.
 func parsePeetTar(_ Env, f Feed, body []byte) (Result, error) {
-	dir := f.Param // e.g. "tls_json"
+	dir := f.Param
 	type agg struct {
 		full, stable, h2 string
 		n                int

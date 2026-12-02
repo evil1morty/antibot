@@ -11,17 +11,15 @@ import (
 	"strings"
 )
 
-// Signature is a stored TCP signature (tcp_signatures table).
 type Signature struct {
-	Engine   string // p0f | satori
+	Engine   string
 	Sig      string
-	Label    string // p0f "s:unix:Linux:3.11 and newer"; satori OS name
-	OS       string // normalised family: windows | linux | apple | bsd | other
-	Tool     bool   // p0f class "!" (scanners)
+	Label    string
+	OS       string
+	Tool     bool
 	Specific bool
 }
 
-// OSFamily normalises an OS name for comparison with the User-Agent.
 func OSFamily(name string) string {
 	n := strings.ToLower(name)
 	switch {
@@ -39,7 +37,6 @@ func OSFamily(name string) string {
 	return "other"
 }
 
-// ParseP0f extracts the [tcp:request] signatures from p0f.fp.
 func ParseP0f(body []byte) ([]Signature, error) {
 	var out []Signature
 	section, label := "", ""
@@ -91,7 +88,6 @@ func ParseP0f(body []byte) ([]Signature, error) {
 	return out, sc.Err()
 }
 
-// ParseSatori reads Satori's tcp.json (SYN tests only).
 func ParseSatori(body []byte) ([]Signature, error) {
 	var in []struct {
 		Name    string `json:"name"`
@@ -123,18 +119,17 @@ func ParseSatori(body []byte) ([]Signature, error) {
 	return out, nil
 }
 
-// p0fSig is a parsed p0f v3 TCP signature.
 type p0fSig struct {
-	ver      string // 4 | 6 | *
+	ver      string
 	ittl     int
 	olen     int
-	mss      int // -1 = *
+	mss      int
 	wsKind   string
 	wsVal    int
-	scale    int // -1 = *
+	scale    int
 	olayout  string
 	quirks   map[string]bool
-	pclassNZ int // -1 = *, 0 = zero, 1 = nonzero
+	pclassNZ int
 }
 
 func parseP0fSig(s string) (p0fSig, error) {
@@ -247,7 +242,6 @@ func (p p0fSig) match(s *SYN, layout string, quirks map[string]bool) bool {
 	return true
 }
 
-// Match is a classification result.
 type Match struct {
 	JA4T   string `json:"ja4t"`
 	TTL    int    `json:"ttl"`
@@ -258,7 +252,6 @@ type Match struct {
 	Tool   bool   `json:"tool,omitempty"`
 }
 
-// Index matches SYNs against loaded signatures.
 type Index struct {
 	p0f []struct {
 		s Signature
@@ -268,7 +261,6 @@ type Index struct {
 	n      int
 }
 
-// Load reads tcp_signatures.
 func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	rs, err := db.QueryContext(ctx, "SELECT engine, sig, label, os, tool, specific FROM tcp_signatures")
 	if err != nil {
@@ -301,7 +293,6 @@ func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	return x, rs.Err()
 }
 
-// Len is the number of signatures.
 func (x *Index) Len() int {
 	if x == nil {
 		return 0
@@ -309,7 +300,6 @@ func (x *Index) Len() int {
 	return x.n
 }
 
-// Classify matches a SYN: p0f specific > satori > p0f generic.
 func (x *Index) Classify(s *SYN) Match {
 	m := Match{JA4T: s.JA4T(), TTL: s.TTL, Hops: s.Hops()}
 	if x == nil {

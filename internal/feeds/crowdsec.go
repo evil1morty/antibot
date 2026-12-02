@@ -7,9 +7,7 @@ import (
 	"github.com/evil1morty/antibot/internal/ipset"
 )
 
-// parseCrowdSec reads a CrowdSec LAPI decisions stream
-// (/v1/decisions/stream?startup=true); "ban" decisions on IPs and ranges
-// become ranges, including the community blocklist when the agent is enrolled.
+// CrowdSec LAPI decisions stream (/v1/decisions/stream?startup=true).
 func parseCrowdSec(_ Env, _ Feed, body []byte) (Result, error) {
 	var in struct {
 		New []struct {

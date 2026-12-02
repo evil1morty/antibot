@@ -6,16 +6,13 @@ import (
 	"strings"
 )
 
-// FromRaw recomputes the full and stable JA4 from a JA4_r string
-// ("a_ciphers_exts[_sigalgs]", sorted, SNI/ALPN already removed from exts).
-// It repairs an "a" part that some tools emit without the "00" ALPN code.
 func FromRaw(raw string) (full, stable string, err error) {
 	parts := strings.SplitN(strings.TrimSpace(raw), "_", 4)
 	if len(parts) < 3 {
 		return "", "", fmt.Errorf("ja4_r: %d parts", len(parts))
 	}
 	a := parts[0]
-	if len(a) == 8 {
+	if len(a) == 8 { // some tools emit the "a" part without the "00" ALPN code
 		a += "00"
 	}
 	if len(a) != 10 {

@@ -127,8 +127,6 @@ type Builder struct{ r []Range }
 
 func (b *Builder) Add(r Range) { b.r = append(b.r, r) }
 
-func (b *Builder) Len() int { return len(b.r) }
-
 func (b *Builder) Build() *Set {
 	r := b.r
 	b.r = nil

@@ -265,7 +265,7 @@ func injectHTML(page []byte, head, body string) []byte {
 	case hi >= 0:
 		out = append(out, page[:hi]...)
 		out = append(out, head...)
-		page, low, bi = page[hi:], low[hi:], bi-hi
+		page, bi = page[hi:], bi-hi
 	default:
 		out = append(out, head...)
 	}

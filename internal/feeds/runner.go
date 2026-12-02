@@ -226,11 +226,6 @@ func DataVersion(ctx context.Context, db *sql.DB) (int64, error) {
 	return strconv.ParseInt(v, 10, 64)
 }
 
-func BumpDataVersion(ctx context.Context, db *sql.DB) error {
-	_, err := db.ExecContext(ctx, "UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'data_version'")
-	return err
-}
-
 func (r *Runner) Run(ctx context.Context, every time.Duration, enabled func() bool) {
 	tick := func() {
 		if enabled != nil && !enabled() {

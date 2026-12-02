@@ -13,7 +13,6 @@ import (
 
 type Bot struct {
 	Name     string   `json:"name"`
-	UAToken  string   `json:"ua_token"`
 	Suffixes []string `json:"suffixes"`
 }
 
@@ -39,16 +38,6 @@ type verdict struct {
 func New() *Verifier {
 	c, _ := lru.New[string, verdict](50000)
 	return &Verifier{resolver: net.DefaultResolver, ttl: 24 * time.Hour, cache: c, inflight: map[string]*call{}}
-}
-
-func Claimed(bots []Bot, ua string) (Bot, bool) {
-	low := strings.ToLower(ua)
-	for _, b := range bots {
-		if strings.Contains(low, strings.ToLower(b.UAToken)) {
-			return b, true
-		}
-	}
-	return Bot{}, false
 }
 
 func (v *Verifier) Verify(ctx context.Context, b Bot, ip netip.Addr) bool {

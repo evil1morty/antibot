@@ -1,0 +1,15 @@
+{
+  "listen": ":443",
+  "http_listen": ":80",
+  "admin_listen": "127.0.0.1:9090",
+  "admin_token": "",
+  "upstream": "http://127.0.0.1:3000",
+  "static_dir": "",
+  "data_dir": "data",
+  "cache_mb": 64,
+  "static_cache_mb": 64,
+  "tls": {
+    "autocert_hosts": ["example.com", "www.example.com"],
+    "autocert_email": ""
+  }
+}

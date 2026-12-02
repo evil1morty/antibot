@@ -1,0 +1,12 @@
+data/
+*.db
+*.db-wal
+*.db-shm
+antibot.json
+/antibot
+/antibot.exe
+*.exe
+dist/
+/fpcapture
+records.jsonl
+ca.pem

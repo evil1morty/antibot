@@ -10,7 +10,7 @@ import (
 	"path"
 	"strings"
 
-	"antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ipset"
 )
 
 // GeoRange is an IP range of one country.

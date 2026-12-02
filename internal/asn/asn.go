@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"slices"
 
-	"antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ipset"
 )
 
 // Info is the AS an address belongs to.

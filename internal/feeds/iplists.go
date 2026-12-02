@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ipset"
 )
 
 func parseAuto(_ Env, _ Feed, body []byte) (Result, error) {

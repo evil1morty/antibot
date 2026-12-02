@@ -1,4 +1,4 @@
-module antibot
+module github.com/evil1morty/antibot
 
 go 1.26.0
 

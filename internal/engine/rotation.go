@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 // rotation counts the distinct User-Agents and engine families one client

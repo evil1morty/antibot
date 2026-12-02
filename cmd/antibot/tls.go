@@ -18,7 +18,7 @@ import (
 
 	"golang.org/x/crypto/acme/autocert"
 
-	"antibot/internal/netx"
+	"github.com/evil1morty/antibot/internal/netx"
 )
 
 func tlsConfig(cfg *Config) (*tls.Config, http.Handler, error) {

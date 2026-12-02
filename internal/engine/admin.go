@@ -13,10 +13,10 @@ import (
 	"strconv"
 	"time"
 
-	"antibot/internal/bots"
-	"antibot/internal/iprep"
-	"antibot/internal/store"
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/bots"
+	"github.com/evil1morty/antibot/internal/iprep"
+	"github.com/evil1morty/antibot/internal/store"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 // AdminHandler serves the management API listed in README.md. Bind it to

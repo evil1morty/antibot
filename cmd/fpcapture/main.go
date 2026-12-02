@@ -23,7 +23,7 @@ import (
 	"sync"
 	"time"
 
-	"antibot/internal/fp"
+	"github.com/evil1morty/antibot/internal/fp"
 )
 
 type helloConn struct {

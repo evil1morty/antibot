@@ -121,8 +121,11 @@ func Score(s Signals, headerUA string, u UAView, w Weights) (int, []string) {
 		hit(s.HasUAData, "js-uadata-on-gecko")
 		hit(s.EvalLen != 37, "js-eval-len")
 	case "webkit":
-		hit(s.HasUAData, "js-uadata-on-webkit")
-		hit(s.EvalLen != 37, "js-eval-len") // JavaScriptCore: same as Gecko
+		// iOS browsers in the EU may ship their own engine; only judge JavaScriptCore.
+		if u.OS != "iOS" || s.Engine == "" || s.Engine == "jsc" {
+			hit(s.HasUAData, "js-uadata-on-webkit")
+			hit(s.EvalLen != 37, "js-eval-len") // JavaScriptCore: same as Gecko
+		}
 	}
 	return score, why
 }

@@ -7,13 +7,13 @@ import (
 	"database/sql"
 	"time"
 
-	"antibot/internal/asn"
-	"antibot/internal/bots"
-	"antibot/internal/feeds"
-	"antibot/internal/geo"
-	"antibot/internal/iprep"
-	"antibot/internal/knownfp"
-	"antibot/internal/tcpfp"
+	"github.com/evil1morty/antibot/internal/asn"
+	"github.com/evil1morty/antibot/internal/bots"
+	"github.com/evil1morty/antibot/internal/feeds"
+	"github.com/evil1morty/antibot/internal/geo"
+	"github.com/evil1morty/antibot/internal/iprep"
+	"github.com/evil1morty/antibot/internal/knownfp"
+	"github.com/evil1morty/antibot/internal/tcpfp"
 )
 
 // Data is the bundle.

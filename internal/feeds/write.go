@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ipset"
 )
 
 func (r *Runner) write(ctx context.Context, f Feed, res Result) (int, error) {

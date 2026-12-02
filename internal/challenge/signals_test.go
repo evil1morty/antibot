@@ -149,3 +149,17 @@ func contains(list []string, s string) bool {
 	}
 	return false
 }
+
+// A non-WebKit engine on iOS (EU alternative browsers) isn't judged by the
+// JavaScriptCore checks.
+func TestIOSAlternativeEngine(t *testing.T) {
+	ios := UAView{Family: "webkit", OS: "iOS", Mobile: true}
+	s := Signals{Engine: "v8", HasUAData: true, EvalLen: 33, MaxTouch: 5}
+	if _, why := Score(s, "", ios, func(string) int { return 10 }); contains(why, "js-eval-len") || contains(why, "js-uadata-on-webkit") {
+		t.Fatalf("EU iOS engine flagged: %v", why)
+	}
+	mac := UAView{Family: "webkit", OS: "macOS"}
+	if _, why := Score(Signals{Engine: "jsc", EvalLen: 33}, "", mac, func(string) int { return 10 }); !contains(why, "js-eval-len") {
+		t.Fatal("Safari on macOS must still be judged")
+	}
+}

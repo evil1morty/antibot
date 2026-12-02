@@ -11,7 +11,7 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"antibot/internal/feeds"
+	"github.com/evil1morty/antibot/internal/feeds"
 )
 
 func feedsCmd(cfgPath string, log *slog.Logger, args []string) error {

@@ -11,8 +11,8 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"antibot/internal/ipset"
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 // Matcher is a compiled UA rule.

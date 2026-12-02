@@ -10,11 +10,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"antibot/internal/allowlist"
-	"antibot/internal/dataset"
-	"antibot/internal/engine"
-	"antibot/internal/feeds"
-	"antibot/internal/store"
+	"github.com/evil1morty/antibot/internal/allowlist"
+	"github.com/evil1morty/antibot/internal/dataset"
+	"github.com/evil1morty/antibot/internal/engine"
+	"github.com/evil1morty/antibot/internal/feeds"
+	"github.com/evil1morty/antibot/internal/store"
 )
 
 func serve(log *slog.Logger, name string, fn func() error) {

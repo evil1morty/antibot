@@ -24,7 +24,9 @@ and AI crawlers" second.
 Firefox, Edge, Brave, Opera and Vivaldi releases (`tools/recorder`) and learns
 new browser versions as real visitors pass the check. Impersonation libraries
 (curl_cffi, tls-client, rnet and others) are recorded the same way, so
-near-copies are recognised.
+near-copies are recognised. Safari can't be recorded on Linux, so its
+fingerprints come from public real-device captures, cross-checked across
+sources (`seeds/published.jsonl`).
 
 **Bots.** About 5,000 User-Agent patterns from public catalogues, with a policy
 per category (search engine, AI crawler, SEO tool, link preview…). Search

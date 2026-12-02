@@ -8,7 +8,7 @@ import (
 	"database/sql"
 	"net/netip"
 
-	"antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ipset"
 )
 
 // Hit is a matching list.

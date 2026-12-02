@@ -212,7 +212,8 @@
       });
       // Deleting and redefining webdriver moves it to the end of the key list.
       var nk = Object.getOwnPropertyNames(Navigator.prototype);
-      if (nk.length > 5 && nk[nk.length - 1] === "webdriver") out.push("webdriver:order");
+      // WebKit defines webdriver in a separate IDL file, so only judge V8 and SpiderMonkey.
+      if (eng !== "jsc" && nk.length > 5 && nk[nk.length - 1] === "webdriver") out.push("webdriver:order");
       f.remove();
     } catch (e) {}
     return out.slice(0, 20);

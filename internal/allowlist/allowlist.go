@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 // Entry is one genuine browser network signature. H2 is "" for HTTP/1.1.

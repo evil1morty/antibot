@@ -7,7 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"antibot/seeds"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -17,6 +16,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/evil1morty/antibot/seeds"
 )
 
 // UserAgent identifies feed downloads (no personal data).

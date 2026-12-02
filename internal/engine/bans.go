@@ -5,7 +5,7 @@ import (
 	"net/netip"
 	"time"
 
-	"antibot/internal/store"
+	"github.com/evil1morty/antibot/internal/store"
 )
 
 // ban puts ip in the penalty box and optionally persists the ban. Observe

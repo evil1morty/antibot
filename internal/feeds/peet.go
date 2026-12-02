@@ -11,8 +11,8 @@ import (
 	"sort"
 	"strings"
 
-	"antibot/internal/fp"
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/fp"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 // parsePeetTar reads a tarball of tls.peet.ws-style capture JSON files.

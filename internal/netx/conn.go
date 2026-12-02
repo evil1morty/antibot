@@ -13,8 +13,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"antibot/internal/fp"
-	"antibot/internal/tcpfp"
+	"github.com/evil1morty/antibot/internal/fp"
+	"github.com/evil1morty/antibot/internal/tcpfp"
 )
 
 // TLSInfo is a connection's TLS fingerprint, fixed after the handshake.

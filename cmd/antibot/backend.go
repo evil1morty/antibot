@@ -1,14 +1,15 @@
 package main
 
 import (
-	"antibot/internal/cache"
-	"antibot/internal/static"
 	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"sync"
 	"time"
+
+	"github.com/evil1morty/antibot/internal/cache"
+	"github.com/evil1morty/antibot/internal/static"
 )
 
 func backend(cfg *Config, inject func() (string, string)) (http.Handler, error) {

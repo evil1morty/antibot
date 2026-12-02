@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ipset"
 )
 
 // ipverse bot-ip-blocks purposes -> bot_policy categories.

@@ -10,14 +10,14 @@ import (
 	"sync/atomic"
 	"time"
 
-	"antibot/internal/allowlist"
-	"antibot/internal/challenge"
-	"antibot/internal/dataset"
-	"antibot/internal/feeds"
-	"antibot/internal/goodbots"
-	"antibot/internal/gpu"
-	"antibot/internal/ratelimit"
-	"antibot/internal/store"
+	"github.com/evil1morty/antibot/internal/allowlist"
+	"github.com/evil1morty/antibot/internal/challenge"
+	"github.com/evil1morty/antibot/internal/dataset"
+	"github.com/evil1morty/antibot/internal/feeds"
+	"github.com/evil1morty/antibot/internal/goodbots"
+	"github.com/evil1morty/antibot/internal/gpu"
+	"github.com/evil1morty/antibot/internal/ratelimit"
+	"github.com/evil1morty/antibot/internal/store"
 )
 
 // Decision actions.

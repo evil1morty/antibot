@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"antibot/internal/tcpfp"
+	"github.com/evil1morty/antibot/internal/tcpfp"
 )
 
 func parseP0f(_ Env, _ Feed, body []byte) (Result, error) {

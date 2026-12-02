@@ -2,8 +2,11 @@ package feeds
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/evil1morty/antibot/internal/fp"
 )
 
 func TestParseJA4DB(t *testing.T) {
@@ -221,5 +224,31 @@ func TestEmbedRecordings(t *testing.T) {
 	res, err := parseRecordings(Env{}, Feed{}, got.Body)
 	if err != nil || len(res.Fingerprints) < 200 {
 		t.Fatalf("parse: %v n=%d", err, len(res.Fingerprints))
+	}
+}
+
+// Every published row's JA4 must be reproducible from its JA4_r.
+func TestPublishedSeedsConsistent(t *testing.T) {
+	var f Fetcher
+	got, err := f.Get(context.Background(), "embed://published.jsonl", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := parseRecordings(Env{}, Feed{}, got.Body)
+	if err != nil || len(res.Fingerprints) == 0 {
+		t.Fatalf("parse: %v n=%d", err, len(res.Fingerprints))
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(got.Body)), "\n") {
+		var r struct {
+			Label string `json:"label"`
+			JA4   string `json:"ja4"`
+			JA4R  string `json:"ja4_r"`
+		}
+		if err := json.Unmarshal([]byte(line), &r); err != nil {
+			t.Fatal(err)
+		}
+		if full, _, err := fp.FromRaw(r.JA4R); err != nil || full != r.JA4 {
+			t.Errorf("%s: JA4_r gives %s, row says %s (%v)", r.Label, full, r.JA4, err)
+		}
 	}
 }

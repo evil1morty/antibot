@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 // Real submissions from a non-automated Chrome 157 on Linux with a UTC time

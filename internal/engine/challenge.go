@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"antibot/internal/challenge"
-	"antibot/internal/gpu"
-	"antibot/internal/store"
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/challenge"
+	"github.com/evil1morty/antibot/internal/gpu"
+	"github.com/evil1morty/antibot/internal/store"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 func (e *Engine) bind(f facts) string { return e.Iss.Binding(f.ip, f.ja4, f.h2, f.uaRaw) }

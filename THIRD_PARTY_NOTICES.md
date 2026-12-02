@@ -21,4 +21,7 @@ Some (for example CC BY-SA sources) carry share-alike terms that apply if you
 redistribute data exported from them, such as `/export/blocklist.txt`.
 
 `seeds/recordings.jsonl` is our own recording of real browsers and client
-libraries (see `tools/recorder`).
+libraries (see `tools/recorder`). `seeds/published.jsonl` holds Safari
+fingerprints compiled from public captures (tls.peet.ws captures published in
+open-source projects, the FoxIO JA4+ mapping, Scrapfly's JA4 statistics); each
+row names its sources.

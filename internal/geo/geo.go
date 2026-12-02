@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ipset"
 )
 
 type rng struct {

@@ -13,7 +13,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"antibot/internal/fp"
+	"github.com/evil1morty/antibot/internal/fp"
 )
 
 func familyOf(name string) string {

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"antibot/internal/challenge"
-	"antibot/internal/store"
+	"github.com/evil1morty/antibot/internal/challenge"
+	"github.com/evil1morty/antibot/internal/store"
 )
 
 // ServeHTTP implements http.Handler.

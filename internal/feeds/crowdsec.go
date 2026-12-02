@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ipset"
 )
 
 // parseCrowdSec reads a CrowdSec LAPI decisions stream

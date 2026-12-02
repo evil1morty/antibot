@@ -4,7 +4,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/ipset"
 )
 
 func TestCountryPriorityAndTZ(t *testing.T) {

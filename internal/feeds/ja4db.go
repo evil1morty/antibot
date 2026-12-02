@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 // ja4Valid matches a well-formed JA4 (rejects the corrupted rows reported

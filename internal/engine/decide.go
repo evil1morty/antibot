@@ -8,16 +8,16 @@ import (
 	"strings"
 	"time"
 
-	"antibot/internal/allowlist"
-	"antibot/internal/bots"
-	"antibot/internal/challenge"
-	"antibot/internal/dataset"
-	"antibot/internal/goodbots"
-	"antibot/internal/iprep"
-	"antibot/internal/knownfp"
-	"antibot/internal/store"
-	"antibot/internal/tcpfp"
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/allowlist"
+	"github.com/evil1morty/antibot/internal/bots"
+	"github.com/evil1morty/antibot/internal/challenge"
+	"github.com/evil1morty/antibot/internal/dataset"
+	"github.com/evil1morty/antibot/internal/goodbots"
+	"github.com/evil1morty/antibot/internal/iprep"
+	"github.com/evil1morty/antibot/internal/knownfp"
+	"github.com/evil1morty/antibot/internal/store"
+	"github.com/evil1morty/antibot/internal/tcpfp"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 // evaluation is the state of one request's decision.
@@ -277,6 +277,11 @@ func (v *evaluation) passive() {
 	}
 	if f.ua.Family != ua.Unknown && f.http != nil && f.http.proto == "h1" {
 		v.add("http1")
+	}
+	// Safari's TLS stack never sends session_ticket (0x0023); impersonation
+	// profiles that copy Safari often do. The stable JA4 hides it, JA4_r doesn't.
+	if f.ua.Family == ua.WebKit && f.tls != nil && rawHasExt(f.tls.JA4.Raw, "0023") {
+		v.add("webkit-session-ticket")
 	}
 }
 
@@ -548,4 +553,18 @@ func badIP(d *dataset.Data, f *facts) bool {
 		}
 	}
 	return f.asn.Category == "drop"
+}
+
+// rawHasExt reports whether a JA4_r extension list contains ext (4 hex digits).
+func rawHasExt(raw, ext string) bool {
+	parts := strings.SplitN(raw, "_", 4)
+	if len(parts) < 3 {
+		return false
+	}
+	for _, e := range strings.Split(parts[2], ",") {
+		if e == ext {
+			return true
+		}
+	}
+	return false
 }

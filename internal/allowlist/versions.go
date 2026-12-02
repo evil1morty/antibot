@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 // VersionRange is the span of browser major versions seen with one JA4.

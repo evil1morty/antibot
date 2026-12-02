@@ -5,10 +5,10 @@ import (
 	"net/netip"
 	"sync/atomic"
 
-	"antibot/internal/asn"
-	"antibot/internal/netx"
-	"antibot/internal/tcpfp"
-	"antibot/internal/ua"
+	"github.com/evil1morty/antibot/internal/asn"
+	"github.com/evil1morty/antibot/internal/netx"
+	"github.com/evil1morty/antibot/internal/tcpfp"
+	"github.com/evil1morty/antibot/internal/ua"
 )
 
 type facts struct {

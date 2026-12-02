@@ -33,3 +33,10 @@ func TestStripCookie(t *testing.T) {
 		t.Fatal("empty Cookie header left behind")
 	}
 }
+
+func TestRawHasExt(t *testing.T) {
+	raw := "t13d2014h2_002f,0035_0005,000a,000b,000d,0015,0017,001b,0023,002b,002d,0033,ff01_0403,0804"
+	if !rawHasExt(raw, "0023") || rawHasExt(raw, "0029") || rawHasExt("garbage", "0023") {
+		t.Fatal("rawHasExt")
+	}
+}

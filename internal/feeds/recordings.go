@@ -7,7 +7,7 @@ import (
 	"errors"
 	"strings"
 
-	"antibot/internal/fp"
+	"github.com/evil1morty/antibot/internal/fp"
 )
 
 // parseRecordings reads tools/recorder output: one pre-classified JSON

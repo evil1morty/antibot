@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"antibot/internal/ipset"
-	"antibot/internal/tcpfp"
+	"github.com/evil1morty/antibot/internal/ipset"
+	"github.com/evil1morty/antibot/internal/tcpfp"
 )
 
 // Feed is a row of the feeds table.

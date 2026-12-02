@@ -56,3 +56,14 @@ func TestProbeDiffersPerToken(t *testing.T) {
 		t.Fatal("forged token must not yield an answer")
 	}
 }
+
+// page.js must parse (node --check), since nothing else compiles it.
+func TestPageJSParses(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node not installed")
+	}
+	if out, err := exec.Command(node, "--check", "page.js").CombinedOutput(); err != nil {
+		t.Fatalf("page.js: %v\n%s", err, out)
+	}
+}

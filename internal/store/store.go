@@ -71,6 +71,11 @@ func (s *Store) migrate(ctx context.Context) error {
 		names = append(names, e.Name())
 	}
 	sort.Strings(names)
+	if last := len(names) - 1; last >= 0 {
+		if v, err := strconv.Atoi(strings.SplitN(names[last], "_", 2)[0]); err == nil && cur > v {
+			return fmt.Errorf("database schema version %d is newer than this binary (%d)", cur, v)
+		}
+	}
 	for _, n := range names {
 		v, err := strconv.Atoi(strings.SplitN(n, "_", 2)[0])
 		if err != nil || v <= cur {

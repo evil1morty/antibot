@@ -1,7 +1,6 @@
-// Command antibot is a TLS-terminating reverse proxy that admits genuine
-// browsers and challenges or declines automated clients. Rules and data
-// live in SQLite (see internal/store/migrations); this binary only needs a
-// small JSON file for listeners, TLS and the backend.
+// Command antibot is a TLS-terminating reverse proxy that admits real
+// browsers and challenges or denies automated clients. Rules and data live
+// in SQLite; a small JSON file configures listeners, TLS and the backend.
 package main
 
 import (
@@ -90,7 +89,7 @@ func run(cfgPath string, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	var eng *engine.Engine // pages get the beacon + honeypot from the engine's live rules
+	var eng *engine.Engine // declared early: static pages take the beacon and honeypot from it
 	next, err := backend(cfg, func() (string, string) { return eng.PageInject() })
 	if err != nil {
 		return err

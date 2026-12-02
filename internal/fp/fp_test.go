@@ -176,9 +176,8 @@ func TestH2GreaseStripped(t *testing.T) {
 	}
 }
 
-// Real Firefox 159 hellos captured on the box: the fresh one sends
-// session_ticket (0x0023); the resumed one drops it and sends PSK (0x0029).
-// Chrome 157 keeps 0x0023 and adds 0x0029. Stable must match in both.
+// Stable JA4 matches across resumption for real hellos: Firefox swaps
+// session_ticket (0x0023) for PSK (0x0029), Chrome keeps 0x0023 and adds 0x0029.
 func TestStableAcrossResumption(t *testing.T) {
 	mk := func(exts ...uint16) Hello {
 		return Hello{Versions: []uint16{0x0304, 0x0303}, Ciphers: []uint16{0x1301, 0x1303, 0x1302, 0xc02b},

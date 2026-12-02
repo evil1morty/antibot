@@ -36,7 +36,7 @@ CREATE TABLE allowlist (
     h2     TEXT NOT NULL DEFAULT '',     -- Akamai fingerprint, '' = HTTP/1.1
     family TEXT NOT NULL,
     label  TEXT NOT NULL DEFAULT '',
-    source TEXT NOT NULL DEFAULT 'manual',  -- manual | learned
+    source TEXT NOT NULL DEFAULT 'manual',  -- manual | learned | recorded
     added  TEXT NOT NULL,
     PRIMARY KEY (ja4, h2)
 );
@@ -265,7 +265,7 @@ CREATE TABLE bot_verify (
 
 CREATE TABLE render_hashes (
     hash   TEXT PRIMARY KEY,           -- lower-case hex
-    kind   TEXT NOT NULL,              -- software | (future: gpu classes)
+    kind   TEXT NOT NULL,              -- e.g. software
     label  TEXT NOT NULL DEFAULT '',
     source TEXT NOT NULL DEFAULT 'recorded',
     added  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))

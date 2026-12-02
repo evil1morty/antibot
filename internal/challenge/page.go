@@ -14,7 +14,7 @@ var pageJS string
 
 var pageTmpl = template.Must(template.New("c").Parse(pageHTML))
 
-// PageData fills the challenge page.
+// PageData holds the values for the challenge page template.
 type PageData struct {
 	Token      string
 	Difficulty int

@@ -20,8 +20,8 @@ type Info struct {
 	Score    int    `json:"score"`
 	Category string `json:"category,omitempty"`
 	Reason   string `json:"reason,omitempty"`
-	// Mobile: carrier network (asn_name_rules category "mobile"). Thousands
-	// of phones share one CGNAT IPv4, so bans there must be short.
+	// Mobile marks a carrier network (asn_name_rules category "mobile"):
+	// thousands of phones share one CGNAT IPv4, so bans there must be short.
 	Mobile bool `json:"mobile,omitempty"`
 }
 
@@ -81,8 +81,8 @@ func Load(ctx context.Context, db *sql.DB) (*Index, error) {
 	if err := rs.Err(); err != nil {
 		return nil, err
 	}
-	// Nested/overlapping ranges would hide addresses after an inner range
-	// from the binary search: flatten (inner range wins).
+	// Nested ranges would hide addresses after an inner range from the
+	// binary search, so flatten them (inner range wins).
 	x.rows = ipset.Flatten(x.rows, func(r *row) *ipset.Range { return &r.r })
 	// Explicit ASN scores (max per ASN).
 	srs, err := db.QueryContext(ctx, "SELECT asn, category, score, feed FROM asn_scores")

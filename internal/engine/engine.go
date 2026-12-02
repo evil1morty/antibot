@@ -1,7 +1,6 @@
-// Package engine is the decision layer: it combines the passive fingerprints,
-// User-Agent/header consistency, bot catalogues, IP/ASN reputation, rate
-// limits and the challenge into admit / challenge / deny, driven entirely by
-// the rules and datasets in SQLite.
+// Package engine decides whether each request is admitted, challenged or
+// denied, combining fingerprints, User-Agent consistency, bot catalogues, IP
+// reputation and rate limits under rules stored in SQLite.
 package engine
 
 import (
@@ -21,7 +20,7 @@ import (
 	"antibot/internal/store"
 )
 
-// Actions.
+// Decision actions.
 const (
 	Admit     = "admit"
 	Challenge = "challenge"
@@ -63,9 +62,8 @@ type Engine struct {
 	// GPU learns pixel hash -> GPU vendor/OS from clean passes (optional).
 	GPU *gpu.Store
 
-	// BeaconEnforce: pages carry the beacon script (static_dir injects it;
-	// upstream sites add it themselves), so HTML views without beacons
-	// revoke the clearance.
+	// BeaconEnforce revokes a clearance whose HTML page views send no beacon.
+	// Enable it only when every page loads the beacon script.
 	BeaconEnforce bool
 	pen           atomic.Pointer[ratelimit.Penalty]
 	beh           ratelimit.Counter // bad backend statuses per IP
@@ -107,7 +105,7 @@ func (e *Engine) Apply(r *store.Rules) {
 	e.applied = r
 }
 
-// Sweep clears expired limiter/penalty/nonce state.
+// Sweep drops expired rate-limit, penalty, nonce and session state.
 func (e *Engine) Sweep() {
 	if l := e.lim.Load(); l != nil {
 		l.Sweep()

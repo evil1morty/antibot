@@ -25,8 +25,8 @@ type Hello struct {
 	HasSupportedVersions bool
 }
 
-// HelloFromInfo adapts crypto/tls's ClientHelloInfo (Go 1.24+ exposes the
-// extension list, which is all JA4 needs beyond the classic fields).
+// HelloFromInfo converts crypto/tls's ClientHelloInfo, whose extension list
+// (Go 1.24+) is all JA4 needs beyond the classic fields.
 func HelloFromInfo(h *tls.ClientHelloInfo) Hello {
 	out := Hello{
 		Versions:   h.SupportedVersions,
@@ -59,20 +59,19 @@ const (
 	extTicket    = 0x0023 // session_ticket: Firefox drops it when resuming
 )
 
-// unstable are extensions whose presence depends on session state, not on
-// the client: dropped from the stable JA4.
+// unstable reports extensions that depend on session state, not on the
+// client; the stable JA4 drops them.
 func unstable(e uint16) bool {
 	return e == extPadding || e == extPSK || e == extEarlyData || e == extTicket
 }
 
-// JA4 holds the fingerprint variants we use.
+// JA4 holds the TLS fingerprint variants.
 type JA4 struct {
 	// Full is the spec JA4 (FoxIO, BSD-3).
 	Full string `json:"ja4"`
 	// Stable drops pre_shared_key, early_data, padding and session_ticket
-	// before counting and hashing, so a resumed session matches the same
-	// browser's fresh one (Firefox: fresh sends 0x0023, resumed sends 0x0029
-	// instead; verified on Firefox 159 and Chrome 157).
+	// before counting and hashing, so a resumed session matches a fresh one
+	// (Firefox swaps 0x0023 for 0x0029 when resuming).
 	Stable string `json:"ja4_stable"`
 	// Raw is JA4_r (sorted, unhashed) for debugging.
 	Raw string `json:"ja4_r"`

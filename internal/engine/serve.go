@@ -54,8 +54,7 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 var internalHeaderPrefixes = []string{"x-antibot-", "x-ja4", "x-ja3", "x-http2", "x-h2-"}
 
 // isInternalHeader matches our header namespace case-insensitively and with
-// "_" for "-" (CGI/PHP/WSGI backends merge X_Antibot_Action into the same
-// variable as X-Antibot-Action).
+// "_" for "-", since CGI-style backends map both to the same variable.
 func isInternalHeader(k string) bool {
 	k = strings.ToLower(strings.ReplaceAll(k, "_", "-"))
 	for _, p := range internalHeaderPrefixes {
@@ -103,8 +102,8 @@ func (e *Engine) forward(w http.ResponseWriter, r *http.Request, rules *store.Ru
 	sw := &statusWriter{ResponseWriter: w}
 	defer func() {
 		s := rules.Settings
-		// Broken images/scripts on a page are the site's bug, not the
-		// visitor's: count navigations and non-browser requests only.
+		// Only navigations and non-browser requests count against the client:
+		// a broken image or script is the site's bug, not the visitor's.
 		if d.clearID != "" && isPageView(r, sw.code, sw.Header().Get("Content-Type")) {
 			beaconMax := 0
 			if e.BeaconEnforce {
@@ -130,8 +129,8 @@ func (e *Engine) forward(w http.ResponseWriter, r *http.Request, rules *store.Ru
 			delete(r.Header, k)
 		}
 	}
-	// "Connection: X-Antibot-Action" would make the proxy drop our verdict
-	// as a hop-by-hop header: remove such tokens.
+	// "Connection: X-Antibot-Action" would make the proxy drop our verdict as
+	// a hop-by-hop header.
 	if conn := r.Header.Values("Connection"); len(conn) > 0 {
 		var keep []string
 		for _, v := range conn {
@@ -146,7 +145,7 @@ func (e *Engine) forward(w http.ResponseWriter, r *http.Request, rules *store.Ru
 			r.Header.Set("Connection", strings.Join(keep, ", "))
 		}
 	}
-	stripCookie(r, challenge.CookieName) // ours: the origin never needs it (and it would defeat caching)
+	stripCookie(r, challenge.CookieName) // the origin never needs it, and it would defeat caching
 	r.Header.Set("X-Antibot-Action", d.Action)
 	r.Header.Set("X-Antibot-Score", strconv.Itoa(d.Score))
 	if len(d.Reasons) > 0 {
@@ -191,8 +190,8 @@ func wantsHTML(r *http.Request) bool {
 	return strings.Contains(r.Header.Get("Accept"), "text/html")
 }
 
-// stripCookie removes one cookie from the Cookie header(s) at the string
-// level (re-serialising would drop cookies Go considers malformed).
+// stripCookie removes one cookie from the Cookie headers as text, because
+// re-serialising would drop cookies Go considers malformed.
 func stripCookie(r *http.Request, name string) {
 	vals := r.Header.Values("Cookie")
 	if len(vals) == 0 {

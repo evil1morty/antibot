@@ -1,13 +1,6 @@
-// Package bots classifies User-Agents against thousands of bot patterns
-// (bots + bot_patterns tables) and resolves each bot's action from
-// bot_policy.
-//
-// Matching is fast: every regex contributes the literals any match must
-// contain (derived from its syntax tree) to one Aho-Corasick automaton, so
-// a UA only runs the few regexes whose literals it contains. Results are
-// cached per UA. Patterns that match a real browser UA (ua_canaries) are
-// disabled at load, so one over-broad third-party pattern can't block
-// everyone.
+// Package bots matches User-Agents against the bot catalogue and resolves
+// each bot's action from bot_policy. An Aho-Corasick prefilter over each
+// regex's required literals keeps matching cheap.
 package bots
 
 import (
@@ -210,7 +203,8 @@ func Load(ctx context.Context, db *sql.DB, cacheSize int) (*Matcher, error) {
 	m.ac = buildAutomaton(keys)
 	m.Stats.Keys, m.Stats.Always = len(keys), len(m.always)
 
-	// Canary check: disable positive patterns that match real browsers.
+	// Disable positive patterns that match a real browser UA, so one
+	// over-broad third-party pattern can't block everyone.
 	var canaries []string
 	if err := each(ctx, db, "SELECT ua FROM ua_canaries", func(rs *sql.Rows) error {
 		var u string

@@ -90,7 +90,7 @@ type Rules struct {
 	Exempt     []string
 	Traps      []Trap
 	Countries  map[string]CountryRule
-	// RenderHashes: known WebGL pixel hashes (render_hashes) -> kind.
+	// RenderHashes maps known WebGL pixel hashes to their kind.
 	RenderHashes map[string]string
 	Loaded       time.Time
 }

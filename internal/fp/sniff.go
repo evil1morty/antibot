@@ -21,9 +21,8 @@ type HTTPFingerprint struct {
 	// ...; "" if absent). Header order differs by request type.
 	FetchMode string `json:"fetch_mode,omitempty"`
 	// HeadersPrio is the first HEADERS frame's priority block
-	// "exclusive:dependency:weight" ("" when the flag is absent). Chrome
-	// sends one (weight 220/256), Firefox 22/42, Safari none. Recorded, not
-	// yet scored: kept out of the Akamai string so tuples stay comparable.
+	// "exclusive:dependency:weight" ("" if absent; Safari sends none). It is
+	// kept out of Akamai so stored tuples stay comparable.
 	HeadersPrio string `json:"headers_prio,omitempty"`
 	Partial     bool   `json:"partial,omitempty"`
 }

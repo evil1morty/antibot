@@ -15,11 +15,9 @@ import (
 	"antibot/internal/ua"
 )
 
-// parsePeetTar reads a repository tarball of tls.peet.ws-style capture JSON
-// files (e.g. 123xiao/tls_fingerprint_db). Captures come from visitors of a
-// public fingerprint checker, where scraper authors test impersonation, so
-// the UA labels are not trusted: every tuple is stored as kind "unknown"
-// with its UA/version breakdown. Visitor IPs in the files are ignored.
+// parsePeetTar reads a tarball of tls.peet.ws-style capture JSON files.
+// Scraper authors test impersonation on public checkers, so UA labels are
+// untrusted: tuples are stored as "unknown" with their UA breakdown.
 func parsePeetTar(_ Env, f Feed, body []byte) (Result, error) {
 	dir := f.Param // e.g. "tls_json"
 	type agg struct {

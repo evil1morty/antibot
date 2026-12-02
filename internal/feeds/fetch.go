@@ -41,8 +41,7 @@ type Fetched struct {
 	LastModified string
 }
 
-// Get downloads url. etag/lastMod enable 304 responses. Gzip bodies are
-// decompressed transparently (by magic bytes).
+// Get downloads url as a conditional request; gzip bodies are decompressed.
 func (f *Fetcher) Get(ctx context.Context, url, etag, lastMod string) (Fetched, error) {
 	return f.GetWithHeader(ctx, url, etag, lastMod, "", "")
 }

@@ -8,13 +8,9 @@ import (
 	"time"
 )
 
-// sessions tracks behaviour after the challenge, per clearance (one solved
-// challenge = one cookie id). A real browser runs the page beacon on every
-// HTML page it renders; a cookie copied into an HTTP client (curl_cffi with
-// the same TLS/h2/UA passes the cookie binding) never does. Crawlers also
-// fetch pages faster than anyone reads them. Either revokes the clearance:
-// the next request gets the invisible challenge again, which such clients
-// can't pass.
+// sessions tracks page views per clearance. A clearance is revoked when its
+// pages never run the beacon (a cookie copied into an HTTP client) or arrive
+// faster than anyone reads them (a crawler).
 type sessions struct {
 	mu sync.Mutex
 	m  map[string]*sess
@@ -37,7 +33,7 @@ func (s *sessions) get(id string, now time.Time) *sess {
 	x := s.m[id]
 	if x == nil {
 		if len(s.m) >= maxSessions {
-			return nil // bounded; untracked sessions are simply not judged
+			return nil // bounded: untracked sessions are not judged
 		}
 		x = &sess{winStart: now}
 		s.m[id] = x
@@ -63,8 +59,8 @@ func (s *sessions) beacon(id string, now time.Time) {
 	}
 }
 
-// pageView counts an HTML page view and returns a reason when it revokes
-// the clearance (for ttl).
+// pageView counts an HTML page view and, if that revokes the clearance for
+// ttl, returns the reason.
 func (s *sessions) pageView(id string, now time.Time, beaconMax, perMinute int, ttl time.Duration) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -98,8 +94,8 @@ func (s *sessions) sweep(now time.Time, idle time.Duration) {
 	}
 }
 
-// isPageView: a top-level HTML document actually shown to the user (not a
-// prefetch, not a subresource or fetch()).
+// isPageView reports whether the response is a top-level HTML document shown
+// to the user, not a prefetch, subresource or fetch().
 func isPageView(r *http.Request, status int, ctype string) bool {
 	if r.Method != http.MethodGet || status != http.StatusOK || !strings.HasPrefix(ctype, "text/html") {
 		return false
@@ -111,11 +107,11 @@ func isPageView(r *http.Request, status int, ctype string) bool {
 	return dest == "" || dest == "document"
 }
 
-// BeaconPath is the page script; the POST endpoint is BeaconPath without ".js".
+// BeaconPath serves the beacon script, which POSTs to BeaconPath without ".js".
 const BeaconPath = "/.antibot/b.js"
 
-// beaconJS reports that a page ran JavaScript. keepalive survives the page
-// being left right away.
+// beaconJS reports that a page ran JavaScript; keepalive lets the request
+// outlive a page the user leaves at once.
 const beaconJS = `(function(){function s(){try{fetch("/.antibot/b",{method:"POST",keepalive:true,credentials:"same-origin",body:"1"})}catch(e){}}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",s)}else{s()}})();`
 
 // PageInject returns the snippets a static HTML page gets: the beacon
@@ -128,9 +124,8 @@ func (e *Engine) PageInject() (head, body string) {
 	return head, body
 }
 
-// honeypotLink is invisible to people and screen readers, not focusable,
-// nofollow, and disallowed in robots.txt: only link-harvesting crawlers
-// follow it.
+// honeypotLink is hidden, unfocusable, nofollow and disallowed in
+// robots.txt, so only link-harvesting crawlers follow it.
 func honeypotLink(path string) string {
 	return `<a href="` + html.EscapeString(path) + `" style="display:none" aria-hidden="true" tabindex="-1" rel="nofollow">archive</a>`
 }

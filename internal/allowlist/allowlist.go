@@ -1,7 +1,6 @@
-// Package allowlist matches connections against known-genuine browser
-// network signatures (stable JA4 + Akamai HTTP/2) stored in SQLite, records
-// unlisted tuples, and learns new tuples from clients that pass the JS
-// challenge so new browser releases get admitted without manual work.
+// Package allowlist matches connections against genuine browser signatures
+// (stable JA4 + Akamai HTTP/2), records unlisted tuples, and learns new ones
+// from clients that pass the JS challenge, so new browser releases get in.
 package allowlist
 
 import (
@@ -184,9 +183,9 @@ func (s *Store) RunFlusher(ctx context.Context, every time.Duration, onErr func(
 	}
 }
 
-// ChallengePassed feeds the learner: a client with this tuple ran the JS
-// challenge from prefix with clean signals. Returns true if the tuple was
-// promoted (promoteAfter distinct prefixes reached; 0 disables learning).
+// ChallengePassed records a clean JS challenge pass for the tuple from
+// prefix and reports whether it reached promoteAfter distinct prefixes and
+// was promoted (0 disables learning).
 func (s *Store) ChallengePassed(ctx context.Context, ja4, h2 string, fam ua.Family, label, prefix string, promoteAfter int) (bool, error) {
 	if ja4 == "" || fam == ua.Unknown {
 		return false, nil

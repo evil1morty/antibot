@@ -19,26 +19,8 @@ import (
 	"antibot/internal/ua"
 )
 
-// AdminHandler serves the management API. Bind it to localhost; if token is
-// set, requests need "Authorization: Bearer <token>".
-//
-//	GET  /stats                         counters, list sizes, 24h totals
-//	GET  /events?action=&ip=&limit=     decision log
-//	GET  /settings                      current settings rows
-//	PUT  /settings/{key}                body = new value (validated)
-//	GET  /allowlist                     entries
-//	GET  /unlisted?limit=               most seen tuples not on the allowlist
-//	POST /allowlist/promote             {"ja4","h2","label"}
-//	POST /allowlist/remove              {"ja4","h2"}
-//	POST /reload                        reload rules from the database now
-//	GET  /feeds                         feed status
-//	POST /feeds/update?name=&force=1    refresh feeds now (async)
-//	GET  /lookup?ip=&ua=                explain IP/ASN/bot classification
-//	GET  /export/blocklist.txt          our own deny list (traps, penalties, manual)
-//
-// Every other rule table (ua_rules, good_bots, ip_sources, ip_rules,
-// weights, h2_families, exempt_paths) is edited directly in SQLite and is
-// picked up by the periodic reload.
+// AdminHandler serves the management API listed in README.md. Bind it to
+// localhost; if token is set, requests need "Authorization: Bearer <token>".
 func (e *Engine) AdminHandler(token string) http.Handler {
 	mux := http.NewServeMux()
 	j := func(w http.ResponseWriter, code int, v any) {
@@ -311,9 +293,8 @@ func (e *Engine) reloadNow(ctx context.Context) {
 	}
 }
 
-// Explain runs the decision pipeline for an arbitrary IP and User-Agent
-// without side effects on counters (admin /lookup). Traps and rate limits
-// are skipped.
+// Explain reports how an IP and User-Agent are classified (ASN, country, IP
+// reputation, bot catalogue, manual IP rules), for the admin /lookup endpoint.
 func (e *Engine) Explain(ctx context.Context, ip netip.Addr, uaStr string) map[string]any {
 	out := map[string]any{"ip": ip.String(), "ua": ua.Parse(uaStr)}
 	d := e.Data()

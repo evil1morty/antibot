@@ -144,8 +144,7 @@ func (r *Runner) Update(ctx context.Context, names []string, force bool) (int, e
 		}
 	}
 	if len(names) == 0 && len(errs) == 0 {
-		// Full, clean run: drop data of feeds that were deleted from the
-		// feeds table, so retired sources don't linger.
+		// Only a full, clean run may drop data of feeds no longer listed.
 		n, err := r.PruneOrphans(ctx)
 		if err != nil {
 			return changed, err

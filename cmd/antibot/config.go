@@ -16,8 +16,8 @@ type Config struct {
 	AdminListen string `json:"admin_listen"` // "127.0.0.1:9090"; "" = off
 	AdminToken  string `json:"admin_token"`
 
-	Upstream      string `json:"upstream"`        // backend URL, or
-	StaticDir     string `json:"static_dir"`      // serve files directly
+	Upstream      string `json:"upstream"`        // backend URL (or set static_dir)
+	StaticDir     string `json:"static_dir"`      // directory to serve instead of an upstream
 	StaticCacheMB int    `json:"static_cache_mb"` // compressed-asset memory budget (default 64)
 	CacheMB       int    `json:"cache_mb"`        // upstream response cache (default 64, -1 = off)
 	Beacon        bool   `json:"beacon"`          // upstream pages include <script src="/.antibot/b.js" defer> (static_dir: automatic)

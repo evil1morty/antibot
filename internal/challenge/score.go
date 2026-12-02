@@ -41,8 +41,8 @@ func Score(s Signals, headerUA string, u UAView, w Weights) (int, []string) {
 		hit(wk.DevMem > 0 && s.DevMem > 0 && wk.DevMem != s.DevMem, "js-worker-devmem-mismatch")
 		hit(s.GLX && wk.GL != "" && s.GLRenderer != "" && wk.GL != s.GLRenderer, "js-worker-gl-mismatch")
 		hit(wk.TZ != "" && s.TZ != "" && wk.TZ != s.TZ, "js-tz-realm-mismatch")
-		// Same scene, same GPU: different pixels mean readback was altered in
-		// one realm only (page-level canvas spoofing).
+		// Same scene, same GPU: different pixels mean page-level readback
+		// spoofing.
 		hit(noiseJudged && wk.GLHash != "" && s.GLHash != "" && wk.GLHash != s.GLHash, "js-gl-readback-mismatch")
 	}
 	hit(s.Iframe != nil && s.Iframe.TZ != "" && s.TZ != "" && s.Iframe.TZ != s.TZ, "js-tz-realm-mismatch")
@@ -105,7 +105,7 @@ func Score(s Signals, headerUA string, u UAView, w Weights) (int, []string) {
 	hit(s.Screen[0] == 800 && s.Screen[1] == 600, "js-default-screen")
 	hit(s.HWC <= 0, "js-no-hwc")
 	hit(s.TZ == "", "js-no-timezone")
-	hit(!PrivacyMode(s, u) && (s.TZ == "UTC" || s.TZ == "Etc/UTC" || s.TZ == "Etc/GMT"), "js-tz-utc") // servers; almost no person
+	hit(!PrivacyMode(s, u) && (s.TZ == "UTC" || s.TZ == "Etc/UTC" || s.TZ == "Etc/GMT"), "js-tz-utc") // servers use UTC; people rarely do
 
 	switch u.Family {
 	case "chromium":
@@ -157,7 +157,7 @@ func wantEngine(u UAView) string {
 	return ""
 }
 
-// platformMismatch: navigator.platform must agree with the UA's OS.
+// platformMismatch reports whether navigator.platform contradicts the UA's OS.
 func platformMismatch(os, plat string) bool {
 	if plat == "" {
 		return false
@@ -216,9 +216,9 @@ var (
 	glWindows    = regexp.MustCompile(`(?i)direct3d(9|11)`)
 )
 
-// glOSMismatch: every Windows browser renders through ANGLE/Direct3D (VMs
-// too); Mesa, Apple, Mali and PowerVR GPUs don't exist there, and only
-// Windows reports Direct3D 9/11.
+// glOSMismatch reports a renderer impossible on the UA's OS. Windows browsers
+// render through Direct3D (VMs too), so Mesa, Apple, Mali and PowerVR never
+// appear there, and only Windows reports Direct3D 9/11.
 func glOSMismatch(os, renderer string) bool {
 	switch {
 	case renderer == "" || os == "":
@@ -230,7 +230,8 @@ func glOSMismatch(os, renderer string) bool {
 	}
 }
 
-// oscpuMismatch: Firefox's navigator.oscpu names the real OS family.
+// oscpuMismatch reports whether Firefox's navigator.oscpu, which names the
+// real OS family, contradicts the UA's OS.
 func oscpuMismatch(os, oscpu string) bool {
 	o := strings.ToLower(oscpu)
 	switch os {
@@ -244,9 +245,8 @@ func oscpuMismatch(os, oscpu string) bool {
 	return false
 }
 
-// tzOffsetsWrong: the browser's UTC offsets on Jan 1 and Jul 1 must be what
-// its IANA zone says (a spoofed zone name with a hard-coded offset, or the
-// host's real zone underneath, disagrees at least half the year).
+// tzOffsetsWrong reports whether the UTC offsets on Jan 1 and Jul 1 disagree
+// with the IANA zone, as they do when only the zone name is spoofed.
 func tzOffsetsWrong(tz string, offs []int, now time.Time) bool {
 	if tz == "" || len(offs) < 2 {
 		return false
@@ -264,7 +264,8 @@ func tzOffsetsWrong(tz string, offs []int, now time.Time) bool {
 	return false
 }
 
-// SoftwareRenderer reports a CPU rasteriser in a WebGL renderer string.
+// SoftwareRenderer reports whether a WebGL renderer string names a CPU
+// rasteriser.
 func SoftwareRenderer(renderer string) bool {
 	r := strings.ToLower(renderer)
 	for _, k := range []string{"swiftshader", "llvmpipe", "softpipe", "basic render driver", "lavapipe"} {
@@ -277,8 +278,8 @@ func SoftwareRenderer(renderer string) bool {
 
 var vmRenderer = regexp.MustCompile(`(?i)microsoft basic render|vmware|virtualbox|parallels`)
 
-// malformedRenderer: shapes no real driver string has (randomised or
-// hand-typed renderer spoofs; idea from CreepJS, MIT).
+// malformedRenderer reports renderer shapes no real driver produces, left by
+// randomised or hand-typed spoofs (idea from CreepJS, MIT).
 func malformedRenderer(r string) bool {
 	if r == "" {
 		return false
@@ -289,9 +290,8 @@ func malformedRenderer(r string) bool {
 	return strings.HasPrefix(r, "ANGLE") && !strings.HasPrefix(r, "ANGLE (")
 }
 
-// PrivacyMode: Firefox resistFingerprinting (LibreWolf, Mullvad, Tor
-// Browser) reports a fixed zone and a generic "Mozilla" renderer, and Brave
-// farbles; their artefacts are privacy features, not bot tells.
+// PrivacyMode reports Brave or Firefox with resistFingerprinting (LibreWolf,
+// Mullvad, Tor Browser), whose odd values are privacy features, not bot tells.
 func PrivacyMode(s Signals, u UAView) bool {
 	if s.Brave {
 		return true
@@ -310,7 +310,8 @@ func hasAny(list []string, want ...string) bool {
 	return false
 }
 
-// validDeviceMemory: browsers report power-of-two buckets only.
+// validDeviceMemory reports whether v is one of the power-of-two buckets
+// browsers report.
 func validDeviceMemory(v float64) bool {
 	for _, ok := range []float64{0.25, 0.5, 1, 2, 4, 8, 16, 32, 64} {
 		if v == ok {
@@ -320,7 +321,7 @@ func validDeviceMemory(v float64) bool {
 	return false
 }
 
-// langListed: the Intl locale's language appears in navigator.languages.
+// langListed reports whether the Intl locale's language is in langs.
 func langListed(locale string, langs []string) bool {
 	base := strings.ToLower(strings.SplitN(locale, "-", 2)[0])
 	for _, l := range langs {

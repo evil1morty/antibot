@@ -130,8 +130,7 @@ func TestJA3erTruncated(t *testing.T) {
 	}
 }
 
-// A "partial" curl-impersonate profile (Chrome 152) must yield the same JA4
-// as a real Chrome 158 measured against tls.peet.ws.
+// A "partial" curl-impersonate profile must yield the JA4 of a real Chrome.
 func TestPartialSignatureInference(t *testing.T) {
 	body := []byte(`
 browser: {name: chrome, os: win10, version: "152"}

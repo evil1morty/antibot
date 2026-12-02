@@ -11,13 +11,9 @@ import (
 
 var ja3erToolUA = regexp.MustCompile(`(?i)^(curl|wget|python|go-http-client|java|okhttp|apache-http|axios|node|undici|libwww|scrapy|aiohttp|httpx|guzzle|ruby|php|powershell|postman|insomnia|dart|reqwest)|bot\b|spider|crawl`)
 
-// parseJA3erUAs reads JA3er's getAllUasJson dump (a JSON array of
-// {"User-Agent","Count","md5","Last_seen"}). Archived copies are truncated,
-// so the array is streamed and everything before the cut is kept.
-//
-// The UAs are self-reported by clients that visited ja3er.com, so a JA3 is
-// labelled a tool only when tool/crawler UAs dominate its observations
-// (>= 3 sightings, >= 80% of them); everything else is "unknown".
+// parseJA3erUAs streams JA3er's getAllUasJson dump, keeping everything
+// before the cut in truncated archive copies. The UAs are self-reported, so
+// a JA3 is a tool only with >= 3 tool UA sightings making up >= 80% of all.
 func parseJA3erUAs(_ Env, _ Feed, body []byte) (Result, error) {
 	type agg struct {
 		total, tool int
@@ -57,7 +53,7 @@ func parseJA3erUAs(_ Env, _ Feed, body []byte) (Result, error) {
 	var res Result
 	for h, a := range all {
 		if a.tool < 3 || a.tool*5 < a.total*4 {
-			continue // not clearly a tool: no decisive label, skip
+			continue // not clearly a tool
 		}
 		type kv struct {
 			k string

@@ -20,7 +20,7 @@ func TestLimiterBoundedAndLimits(t *testing.T) {
 	for i := 0; i < maxKeys+100000; i++ {
 		l.Allow(strconv.Itoa(i))
 	}
-	if d := time.Since(start); d > 15*time.Second { // the quadratic bug took hours at this size; -race is ~10x slower
+	if d := time.Since(start); d > 15*time.Second { // a sweep per request would take hours; -race is ~10x slower
 		t.Fatalf("full map makes Allow slow (inline sweep per request?): %v", d)
 	}
 	if n := len(l.m); n > maxKeys {

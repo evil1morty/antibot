@@ -123,8 +123,7 @@ func ParseSatori(body []byte) ([]Signature, error) {
 	return out, nil
 }
 
-// ---------------------------------------------------------------- matching
-
+// p0fSig is a parsed p0f v3 TCP signature.
 type p0fSig struct {
 	ver      string // 4 | 6 | *
 	ittl     int

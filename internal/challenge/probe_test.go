@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// The generated JavaScript must compute exactly what Go expects. Runs the
-// probes in Node with a minimal DOM stub (skipped when node is missing).
+// The generated JavaScript computes what Go expects (run in Node with a DOM
+// stub).
 func TestProbeJSMatchesGo(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
@@ -57,7 +57,7 @@ func TestProbeDiffersPerToken(t *testing.T) {
 	}
 }
 
-// page.js must parse (node --check), since nothing else compiles it.
+// page.js parses; nothing else compiles it.
 func TestPageJSParses(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {

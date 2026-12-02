@@ -24,10 +24,9 @@ var (
 	libRe     = regexp.MustCompile(`(?i)^(python|golang|go|java|curl|wget|node|openssl|rust|ruby|php|\.net|okhttp)\b`)
 )
 
-// parseJA4DB reads the old, free ja4db.com full export (a JSON array).
-// Only "verified" rows produce decisive labels; the unverified bulk are
-// crowd observations (JA4 seen with a self-reported User-Agent) and are
-// stored as kind "unknown" with the observed UA-family split in the note.
+// parseJA4DB reads the ja4db.com full export. Only verified rows get
+// decisive labels; unverified rows are crowd observations with self-reported
+// UAs, stored as "unknown" with their UA-family split in the note.
 func parseJA4DB(_ Env, _ Feed, body []byte) (Result, error) {
 	type row struct {
 		App      *string `json:"application"`
@@ -67,8 +66,7 @@ func parseJA4DB(_ Env, _ Feed, body []byte) (Result, error) {
 		ja4 := str(r.JA4)
 		if t := str(r.JA4T); t != "" && r.Verified && ja4 == "" {
 			label := strings.TrimSpace(str(r.App) + " " + str(r.Lib))
-			// Unlabelled rows include every desktop OS default (e.g. the
-			// Windows 10/11 SYN): never treat them as tools.
+			// Unlabelled rows include desktop OS defaults: never tools.
 			kind := "unknown"
 			switch {
 			case label == "":

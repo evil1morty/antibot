@@ -1,0 +1,24 @@
+# Third-party notices
+
+## Code and methods
+
+- **JA4** (TLS client fingerprint) — specification by FoxIO, BSD 3-Clause.
+  Implemented from the spec in `internal/fp`.
+- **JA4T** (TCP fingerprint) — part of JA4+, covered by the
+  [FoxIO License 1.1](https://github.com/FoxIO-LLC/ja4/blob/main/License%20FAQ.md),
+  which permits non-commercial use. If you run antibot commercially, set
+  `tcp_fingerprinting` to `0` or obtain a license from FoxIO.
+- **CreepJS** lie probes — adapted in `internal/challenge/page.js`
+  (native name, descriptor shape, illegal invocation, Proxy cycle).
+  Copyright (c) 2021 abrahamjuliot, MIT License,
+  https://github.com/abrahamjuliot/creepjs.
+
+## Data
+
+antibot ships no third-party lists. Feeds are downloaded at runtime from their
+publishers; each source's license is recorded in the `feeds.license` column.
+Some (for example CC BY-SA sources) carry share-alike terms that apply if you
+redistribute data exported from them, such as `/export/blocklist.txt`.
+
+`seeds/recordings.jsonl` is our own recording of real browsers and client
+libraries (see `tools/recorder`).

@@ -1,8 +1,6 @@
-// Package netx terminates TLS itself so it can fingerprint every connection:
-// JA4 from the ClientHello and the HTTP layer from the first decrypted bytes.
-//
-// The returned connections are plain (already-decrypted) net.Conns, so the
-// http.Server serving them must enable UnencryptedHTTP2 to speak h2.
+// Package netx terminates TLS itself to fingerprint every connection (JA4,
+// then the HTTP layer from the first decrypted bytes). Its connections are
+// already decrypted, so the http.Server must enable UnencryptedHTTP2.
 package netx
 
 import (
@@ -19,18 +17,17 @@ import (
 	"antibot/internal/tcpfp"
 )
 
-// TLSInfo is fixed after the handshake.
+// TLSInfo is a connection's TLS fingerprint, fixed after the handshake.
 type TLSInfo struct {
 	JA4     fp.JA4 `json:"ja4"`
 	ALPN    string `json:"alpn"` // negotiated
 	SNI     string `json:"sni"`
 	Version uint16 `json:"version"`
-	// Handshake is accept-to-handshake-complete: about one round trip to
-	// whoever holds the TLS session, plus both sides' processing.
+	// Handshake runs from accept to handshake done: about one round trip to
+	// whoever holds the TLS session.
 	Handshake time.Duration `json:"handshake"`
-	// TCPRTT is the kernel's smoothed RTT to whoever holds the TCP
-	// connection (Linux; 0 elsewhere). A SOCKS/CONNECT proxy ends TCP but
-	// not TLS, so Handshake comes out much larger than TCPRTT.
+	// TCPRTT is the kernel's smoothed RTT (Linux; 0 elsewhere). A SOCKS or
+	// CONNECT proxy ends TCP but not TLS, so Handshake far exceeds it.
 	TCPRTT time.Duration `json:"tcp_rtt"`
 }
 
@@ -87,10 +84,9 @@ type Listener struct {
 	net.Listener
 	cfg *tls.Config
 
-	// Admit, if set, is asked before any TLS work: open is the number of
-	// connections this client (IPv4 address / IPv6 /64) already has. A
-	// refused connection is closed without a handshake, so banned clients
-	// cost almost nothing.
+	// Admit, if set, is asked before any TLS work; open is the client's
+	// current connection count (per ClientKey). Refused connections close
+	// without a handshake, so banned clients cost almost nothing.
 	Admit func(ip netip.Addr, open int) bool
 
 	mu    sync.Mutex
@@ -114,9 +110,8 @@ func ClientKey(ip netip.Addr) string {
 	return ip.String()
 }
 
-// SetSessionTicketKeys sets the TLS session ticket keys (first encrypts,
-// all decrypt), so resumption survives restarts when derived from a
-// persistent secret.
+// SetSessionTicketKeys sets the TLS session ticket keys (the first encrypts,
+// all decrypt); keys derived from a persistent secret survive restarts.
 func (l *Listener) SetSessionTicketKeys(keys [][32]byte) { l.cfg.SetSessionTicketKeys(keys) }
 
 func (l *Listener) release(key string) {
@@ -190,10 +185,9 @@ func (l *Listener) wrap(raw net.Conn, st *State, key string) net.Conn {
 	return &Conn{tc: tls.Server(hc, l.cfg), hc: hc, st: st, sn: &fp.Sniffer{}, l: l, key: key}
 }
 
-// Conn is a server-side TLS connection that records fingerprints. It
-// deliberately does not expose ConnectionState: net/http must treat it as a
-// plain connection so it serves h2 via UnencryptedHTTP2. It has a single
-// reader (the http.Server), so the sniffer needs no locking.
+// Conn is a server-side TLS connection that records fingerprints. It hides
+// ConnectionState so net/http treats it as plain and serves h2 via
+// UnencryptedHTTP2; its single reader means the sniffer needs no lock.
 type Conn struct {
 	tc *tls.Conn
 	hc *helloConn

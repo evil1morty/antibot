@@ -98,8 +98,8 @@ func parseZoneTab(_ Env, _ Feed, body []byte) (Result, error) {
 	return res, sc.Err()
 }
 
-// parseTZBackward reads IANA "backward" ("Link TARGET ALIAS") as alias ->
-// target rows with CC "=" (resolved through the target when loading).
+// parseTZBackward reads IANA "backward" links as alias rows with CC
+// "=TARGET", resolved through the target when loading.
 func parseTZBackward(_ Env, _ Feed, body []byte) (Result, error) {
 	var res Result
 	sc := bufio.NewScanner(bytes.NewReader(body))

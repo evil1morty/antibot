@@ -1,7 +1,6 @@
-// Command fpcapture is a TLS server that records each client's JA4, JA3,
-// HTTP/2 fingerprint and header order with a label (?label=...) into
-// records.jsonl. It uses the same fp package as the proxy, so recordings
-// match what production computes. Used by tools/recorder.
+// Command fpcapture is a TLS server that appends each client's JA4, JA3,
+// HTTP/2 fingerprint and header order, labelled by ?label=, to records.jsonl.
+// It shares the proxy's fp package, so captures match production.
 package main
 
 import (

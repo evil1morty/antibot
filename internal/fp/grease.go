@@ -5,14 +5,12 @@ import (
 	"strings"
 )
 
-// isGreaseSetting reports whether an HTTP/2 SETTINGS identifier is a GREASE
-// value (0x?a?a). Chrome sends one with a random value on some connections,
-// which would otherwise make its Akamai fingerprint vary per connection.
+// isGreaseSetting reports whether an HTTP/2 SETTINGS id is GREASE (0x?a?a).
+// Chrome sends one randomly, which would make its Akamai string vary.
 func isGreaseSetting(id uint16) bool { return id&0x0f0f == 0x0a0a }
 
-// NormalizeAkamai removes GREASE settings from an Akamai HTTP/2 fingerprint
-// ("1:65536;2:0;60010:637;...|wu|prio|pseudo"), so fingerprints captured
-// elsewhere compare with the ones the sniffer produces.
+// NormalizeAkamai strips GREASE settings from an Akamai HTTP/2 fingerprint
+// ("1:65536;2:0;60010:637;...|wu|prio|pseudo") so it compares with the sniffer's.
 func NormalizeAkamai(s string) string {
 	parts := strings.SplitN(s, "|", 2)
 	if len(parts) < 2 || parts[0] == "" {

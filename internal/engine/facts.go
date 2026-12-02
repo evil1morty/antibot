@@ -99,16 +99,14 @@ func publicIP(ip netip.Addr) bool {
 
 var privateWarned atomic.Bool
 
-// warnPrivate logs once when traffic arrives from non-public addresses:
-// usually a proxy/load balancer in front, which hides real client IPs (and
-// their TLS/TCP fingerprints) from antibot.
+// warnPrivate logs once when traffic arrives from a private address, usually
+// a proxy in front that hides client IPs and fingerprints from antibot.
 func (e *Engine) warnPrivate(ip netip.Addr) {
 	if !publicIP(ip) && ip.IsValid() && !ip.IsLoopback() && privateWarned.CompareAndSwap(false, true) {
 		e.Log.Warn("requests from a private address: is a proxy/load balancer in front of antibot? It must receive client connections directly", "ip", ip.String())
 	}
 }
 
-// clientKey identifies a client for rate limits, the penalty box and bans:
-// the address for IPv4, the /64 for IPv6 (one subscriber gets a whole /64,
-// so per-address keys would let a single client rotate around every limit).
+// clientKey identifies a client for rate limits and bans: the IPv4 address,
+// or the IPv6 /64, since one subscriber can rotate through a whole /64.
 func clientKey(ip netip.Addr) string { return netx.ClientKey(ip) }

@@ -9,12 +9,9 @@ import (
 // maxDecode bounds how much of an input is normalised per request.
 const maxDecode = 8 << 10
 
-// decodeForms returns s lower-cased plus the forms an attacker's encoding
-// hides behind: percent-decoding repeated up to three times (lenient: one
-// bad escape doesn't abort it, %uXXXX and '+' included), HTML entities,
-// fullwidth ASCII folded, NULs dropped, SQL comments and whitespace runs
-// collapsed to one space. Duplicates are removed. Idea from GuardianWAF's
-// sanitizer/normalize.go (MIT); this implementation is our own.
+// decodeForms returns s lower-cased plus the distinct forms an encoding can
+// hide: up to three rounds of lenient percent-decoding, HTML entities, and
+// the squash of the result. Idea from GuardianWAF's normalize.go (MIT).
 func decodeForms(s string) []string {
 	if len(s) > maxDecode {
 		s = s[:maxDecode]

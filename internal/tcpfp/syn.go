@@ -1,7 +1,6 @@
-// Package tcpfp fingerprints the client's TCP SYN (saved by the Linux kernel
-// with TCP_SAVE_SYN): JA4T, a p0f v3 signature match and a Satori signature
-// match. The SYN is produced by the client's OS kernel, so a bot that copies
-// a browser's TLS and HTTP/2 bytes still shows its real OS here.
+// Package tcpfp fingerprints the client's TCP SYN (Linux TCP_SAVE_SYN) as
+// JA4T plus p0f v3 and Satori matches. The SYN comes from the client's kernel,
+// so a bot copying a browser's TLS and HTTP/2 still shows its real OS.
 package tcpfp
 
 import (

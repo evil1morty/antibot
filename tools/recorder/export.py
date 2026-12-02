@@ -74,8 +74,7 @@ for (t, ja4, ja3), labels in groups.items():
         kind, note = "tool", "app/library impersonation profile"
     elif claims_browser.search(joined) and ja4[8:10] in ("h3", "00"):
         kind, note = "tool", "browser claim with an ALPN no browser sends over TCP"
-    # Other browser-claiming profiles may copy versions we did not record
-    # (Chrome < 113, Android, ESR...): never penalise them -> unknown below.
+    # Other browser claims may copy versions we never recorded: don't penalise.
     else:
         kind, note = "unknown", "could not verify against a real recording"
     rows.append({"label": labels[0], "kind": kind, "family": "", "allow": False,

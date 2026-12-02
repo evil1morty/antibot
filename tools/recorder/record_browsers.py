@@ -73,8 +73,7 @@ def run_chrome(version, url):
                 if f.startswith("chrome") or f.endswith(".so"):
                     os.chmod(os.path.join(root, f), 0o755)
         binp = os.path.join(tmp, "chrome-linux64", "chrome")
-        # Some builds hang in --headless=new after loading; the old headless
-        # mode uses the same network stack.
+        # Some builds hang in --headless=new; --headless=old has the same network stack.
         for mode in ("--headless=new", "--headless=old"):
             cmd = [binp, mode, "--no-sandbox", "--no-proxy-server", "--disable-gpu", "--no-first-run",
                    "--ignore-certificate-errors", "--host-resolver-rules=MAP capture.test 127.0.0.1",

@@ -8,10 +8,9 @@ import (
 	"antibot/internal/ua"
 )
 
-// rotation tracks how many distinct User-Agents (and browser engines) one
-// client stack presents within a window. A real browser never changes its
-// UA mid-session; scrapers rotate UA strings while their TLS stack, HTTP/2
-// settings and kernel stay the same.
+// rotation counts the distinct User-Agents and engine families one client
+// stack presents within a window. Scrapers rotate UA strings while their TLS,
+// HTTP/2 and TCP fingerprints stay the same.
 type rotation struct {
 	mu sync.Mutex
 	m  map[string]*rotEntry

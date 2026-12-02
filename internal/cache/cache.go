@@ -1,13 +1,6 @@
-// Package cache is a small shared HTTP cache in front of the upstream.
-//
-// It is conservative on purpose: only responses the origin explicitly marks
-// cacheable (s-maxage, max-age or Expires) are stored; never private,
-// no-store, no-cache, Set-Cookie, Authorization or "Vary: *" responses.
-// Requests that carry cookies only get entries marked public / s-maxage.
-// Concurrent misses for a key are coalesced into one origin fetch (no
-// thundering herd), and stale-while-revalidate serves the old copy while one
-// background refresh runs. Request Cache-Control is ignored, like most
-// shared caches, so clients can't force origin load.
+// Package cache is a small, conservative shared HTTP cache in front of the
+// upstream: it stores only what the origin marks cacheable, coalesces
+// concurrent misses and supports stale-while-revalidate.
 package cache
 
 import (
@@ -58,6 +51,8 @@ func New(next http.Handler, budget int64) *Cache {
 		items: map[string]*item{}, vary: map[string][]string{}, inflight: map[string]chan struct{}{}}
 }
 
+// ServeHTTP ignores request Cache-Control, as most shared caches do, so
+// clients can't force origin load.
 func (c *Cache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c.budget <= 0 || (r.Method != http.MethodGet && r.Method != http.MethodHead) ||
 		r.Header.Get("Authorization") != "" || r.Header.Get("Range") != "" || r.Header.Get("Upgrade") != "" {
@@ -266,6 +261,9 @@ func seconds(d map[string]string, k string) (time.Duration, bool) {
 var hopByHop = []string{"Connection", "Keep-Alive", "Proxy-Connection", "Proxy-Authenticate", "Proxy-Authorization",
 	"Te", "Trailer", "Transfer-Encoding", "Upgrade", "Age", "X-Cache"}
 
+// store keeps a response only if the origin marked it cacheable (s-maxage,
+// max-age or Expires) and not private, no-store, no-cache, Set-Cookie or
+// "Vary: *". For a request with cookies it must also be public or s-maxage.
 func (c *Cache) store(base string, r *http.Request, status int, h http.Header, body []byte, creds bool) {
 	if !cacheableStatus[status] || body == nil && status != http.StatusNoContent || len(h.Values("Set-Cookie")) > 0 {
 		return

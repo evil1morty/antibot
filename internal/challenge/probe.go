@@ -13,14 +13,9 @@ import (
 	"strings"
 )
 
-// The probe is a small program derived from each token's nonce with the
-// server key, inlined into the challenge page. The page must return its
-// result, so a canned signal blob replayed from a script no longer passes:
-// the client has to execute our JavaScript, including two DOM-dependent
-// steps (a plain JS engine without a DOM gets them wrong).
-//
-// Ops work on uint32 and are written so that JavaScript (>>>0, Math.imul)
-// and Go compute exactly the same value.
+// The probe is a small program derived from each token's nonce and inlined
+// into the challenge page, so replayed signals fail unless the client runs
+// our JavaScript (two steps need a DOM). Ops are uint32 so JS and Go agree.
 
 type probeOp struct {
 	kind byte // 0 add, 1 xor, 2 mul, 3 rotl, 4 dom-add, 5 dom-xor

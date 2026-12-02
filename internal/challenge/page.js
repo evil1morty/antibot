@@ -9,12 +9,10 @@
     msg.textContent = t;
   }
 
-  // Worker: proof-of-work (sha256(nonce:counter) with `diff` leading zero
-  // bits) plus the worker's own view of navigator.
-  // Pixel truth: a fixed WebGL scene (blending, transcendental shader math,
-  // antialiased edges) hashed from readPixels. Software rasterisers
-  // (SwiftShader, llvmpipe) draw it identically everywhere, so their hashes
-  // are a small known set, whatever the renderer string claims.
+  // Hash of a fixed WebGL scene (blending, transcendental shader math,
+  // antialiased edges). Software rasterisers (SwiftShader, llvmpipe) draw it
+  // identically everywhere, so their hashes form a small known set whatever
+  // the renderer string claims.
   function renderHash(gl) {
     try {
       var vs = gl.createShader(gl.VERTEX_SHADER);
@@ -46,6 +44,8 @@
     } catch (e) { return ""; }
   }
 
+  // Worker body: the proof-of-work (sha256(nonce:counter) with `diff` leading
+  // zero bits) plus the worker's own view of navigator.
   function workerMain() {
     var K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
     var W = new Uint32Array(64);
@@ -158,11 +158,9 @@
     } catch (e) { return 0; }
   }
 
-  // Getters and natives that stealth tools patch in page JS, checked with a
-  // fresh iframe's Function.prototype.toString (page scripts can't reach it).
-  // Getters and natives that stealth tools patch in page JS. Lie probes
-  // adapted from CreepJS (https://github.com/abrahamjuliot/creepjs, MIT,
-  // (c) 2021 abrahamjuliot), checked with a fresh iframe's toString:
+  // Getters and natives that stealth tools patch, checked with a fresh
+  // iframe's Function.prototype.toString. Lie probes adapted from CreepJS
+  // (https://github.com/abrahamjuliot/creepjs, MIT, (c) 2021 abrahamjuliot):
   //  name    - V8 prints a native as "function [get ]name() { [native code] }";
   //            a Proxy or bound wrapper prints without the name
   //  shape   - natives have exactly own keys length+name and no prototype
@@ -221,7 +219,7 @@
   }
 
   // Real browsers expose the same 5 PDF plugins as genuine Plugin objects;
-  // stealth kits ship the pre-2021 list ("Native Client") or plain objects.
+  // stealth kits ship an outdated list ("Native Client") or plain objects.
   function pluginInfo() {
     try {
       var ps = navigator.plugins, names = [], real = typeof PluginArray === "function" && ps instanceof PluginArray;
@@ -270,10 +268,9 @@
     } catch (e) { return Promise.resolve(0); }
   }
 
-  // V8 formats a logged error's stack (running Error.prepareStackTrace) only
-  // while a CDP client has Runtime enabled: Puppeteer, Playwright, Selenium,
-  // open DevTools. Chrome 137+ no longer runs a getter on error.stack (the old
-  // check). A fresh iframe's Error/console avoid page wrappers (Sentry...).
+  // V8 runs Error.prepareStackTrace on a logged error only while a CDP client
+  // (Puppeteer, Playwright, Selenium, open DevTools) has Runtime enabled. A
+  // fresh iframe's Error and console avoid page wrappers such as Sentry.
   function cdp() {
     var hit = false;
     try {
@@ -287,9 +284,7 @@
       var el = w.document.createElement("div");
       Object.defineProperty(el, "id", { get: function () { hit = true; return ""; } });
       w.console.debug(el);
-      // Object-serialisation trap: some CDP clients request deep previews,
-      // which run getters. (Doesn't fire in Chrome 158 with a plain
-      // Runtime.enable client; prepareStackTrace above does.)
+      // Some CDP clients request deep object previews, which run getters.
       var o = {};
       Object.defineProperty(o, "id", { get: function () { hit = true; return "x"; } });
       w.console.log(o);

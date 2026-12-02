@@ -70,8 +70,8 @@ func (v *evaluation) end(action, why string) bool {
 	return true
 }
 
-// gate: manual IP rules, honeypot and traps, path sanity, penalty box,
-// clearance, rate limit, country rules.
+// gate applies manual IP rules, the honeypot and traps, path checks, the
+// penalty box, the clearance cookie, rate limits and country rules.
 func (v *evaluation) gate() bool {
 	e, r, f, s := v.e, v.r, v.f, v.s
 	if v.rules.IPAllow.Contains(f.ip) {
@@ -92,8 +92,8 @@ func (v *evaluation) gate() bool {
 	if s.TrapsEnabled {
 		if t, hit := store.TrapHit(v.rules.Traps, r.URL.Path, r.RequestURI, f.uaRaw, r.Referer()); hit {
 			v.add("trap")
-			// A page elsewhere embedding <img src=".../.env"> makes its
-			// visitors request the trap: deny without banning them.
+			// A third-party page embedding <img src=".../.env"> makes its
+			// visitors hit the trap: deny without banning them.
 			if sfs := r.Header.Get("Sec-Fetch-Site"); sfs == "cross-site" || sfs == "same-site" {
 				return v.end(Deny, "trap-cross-site-no-ban")
 			}
@@ -137,8 +137,7 @@ func (v *evaluation) gate() bool {
 	return false
 }
 
-// identify: User-Agent rules and the bot catalogue (verified bots, budgeted
-// unverifiable bots, denied bots), then exempt paths.
+// identify applies User-Agent deny rules, the bot catalogue and exempt paths.
 func (v *evaluation) identify(ctx context.Context) bool {
 	r, f := v.r, v.f
 	if f.uaRaw == "" {
@@ -210,8 +209,8 @@ func (v *evaluation) bots(ctx context.Context) bool {
 		v.add("ua-bot-deny")
 		return v.end(Deny, "bot:"+denyBot.Name)
 	case allowBot != nil && safe && !badIP(data, f) && v.s.UnverifiedBotRPM > 0 && e.botLim.Load().Allow("unverified-bots"):
-		// A UA-only identity (link previews, feed readers) anyone can claim:
-		// read-only, clean IPs, and a global budget.
+		// Anyone can claim a UA-only identity (link previews, feed readers):
+		// admit only reads from clean IPs, within a global budget.
 		return v.end(Admit, "bot-allowed:"+allowBot.Name)
 	case failedAllow:
 		v.add("fake-goodbot")
@@ -219,7 +218,7 @@ func (v *evaluation) bots(ctx context.Context) bool {
 	return false
 }
 
-// passive: what the connection and the UA string say on their own.
+// passive scores what the connection and the UA string say on their own.
 func (v *evaluation) passive() {
 	r, f := v.r, v.f
 	if f.tls == nil {
@@ -281,7 +280,8 @@ func (v *evaluation) passive() {
 	}
 }
 
-// fingerprints: allowlist, known fingerprints, engine family, headers.
+// fingerprints scores the allowlist match, known fingerprints, the network's
+// engine family against the UA's, and header consistency.
 func (v *evaluation) fingerprints() {
 	e, r, f, data := v.e, v.r, v.f, v.data
 	entry, match := e.Allow.Lookup(f.ja4, f.h2)
@@ -317,8 +317,7 @@ func (v *evaluation) fingerprints() {
 	for _, code := range ua.CheckHeaders(f.ua, r.Header) {
 		v.add(code)
 	}
-	// Header order of the connection's first request, judged only for
-	// navigations (fetch/XHR use another order in Chrome).
+	// Only navigations are judged: Chrome orders fetch/XHR headers differently.
 	if data != nil && f.http != nil && f.http.proto == "h2" && len(f.http.headerOrder) > 0 &&
 		(f.http.fetchMode == "navigate" || f.http.fetchMode == "") &&
 		(f.ua.Family == ua.Chromium || f.ua.Family == ua.Gecko) &&
@@ -382,8 +381,8 @@ func (v *evaluation) known() ua.Family {
 	return ""
 }
 
-// consistency: signals across requests and layers (proxy RTT, UA rotation,
-// TLS version ranges, TCP stack).
+// consistency scores signals across requests and layers: proxy RTT, UA
+// rotation, TLS version ranges and the TCP stack.
 func (v *evaluation) consistency() {
 	e, f, s := v.e, v.f, v.s
 	// A SOCKS/CONNECT proxy ends TCP near us; TLS continues to the client.
@@ -415,9 +414,8 @@ func (v *evaluation) consistency() {
 	v.tcp()
 }
 
-// versions: learned JA4 -> browser version ranges. Only for engines that
-// ship their own TLS library (Chromium, Gecko); Safari's TLS is the OS's.
-// Seeds only widen ranges; enforcement needs learned passes.
+// versions compares the UA's major version with the range learned for its
+// JA4. Only Chromium and Gecko ship their own TLS; Safari uses the OS's.
 func (v *evaluation) versions() {
 	e, f, s := v.e, v.f, v.s
 	if f.ja4 == "" || f.ua.Browser == "" || f.ua.Major == 0 || (f.ua.Family != ua.Chromium && f.ua.Family != ua.Gecko) {
@@ -438,7 +436,7 @@ func (v *evaluation) versions() {
 	}
 }
 
-// tcp: kernel-level OS and scanner signatures from the SYN (Linux).
+// tcp scores OS and scanner signatures from the client's SYN (Linux only).
 func (v *evaluation) tcp() {
 	f, data := v.f, v.data
 	if f.tcp == nil {
@@ -466,8 +464,8 @@ func (v *evaluation) tcp() {
 	}
 }
 
-// reputation: IP and ASN feeds, highest per category, summed. Non-public
-// sources are skipped (bogon lists contain them).
+// reputation adds IP and ASN feed scores (highest per category, summed).
+// Non-public addresses are skipped because bogon lists contain them.
 func (v *evaluation) reputation() {
 	f, data := v.f, v.data
 	if data == nil || !publicIP(f.ip) {
@@ -482,8 +480,9 @@ func (v *evaluation) reputation() {
 	v.d.Reasons = append(v.d.Reasons, why...)
 }
 
-// conclude: a cleared client is admitted even if shared-network signals
-// piled up (hard denies returned earlier); soft weights alone never deny.
+// conclude picks the verdict. A cleared client is admitted even if
+// shared-network signals piled up (hard denies have already returned); soft
+// weights alone never deny.
 func (v *evaluation) conclude() Decision {
 	s := v.s
 	switch {
@@ -536,7 +535,8 @@ func hasDotSegment(p string) bool {
 	return false
 }
 
-// badIP: reputation categories that disqualify a UA-only bot claim.
+// badIP reports whether the client's reputation disqualifies a UA-only bot
+// claim.
 func badIP(d *dataset.Data, f *facts) bool {
 	if d == nil {
 		return false

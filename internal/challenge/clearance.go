@@ -12,16 +12,17 @@ import (
 	"time"
 )
 
-// CookieName is the clearance cookie.
+// CookieName is the name of the clearance cookie.
 const CookieName = "__ab_clr"
 
-// Clearance returns a cookie value valid for bind.
+// Clearance returns a clearance cookie value and its lifetime for the client
+// stack fpBind at ip.
 func (is *Issuer) Clearance(fpBind string, ip netip.Addr) (string, time.Duration) {
 	return is.ClearanceFor(fpBind, ip, 0)
 }
 
-// ClearanceFor issues a cookie valid for ttl (0 or more than the configured
-// clearance: the configured clearance). Borderline passes get short ones.
+// ClearanceFor is Clearance with a shorter ttl for borderline passes; a ttl
+// of 0 or above the configured lifetime means the configured lifetime.
 func (is *Issuer) ClearanceFor(fpBind string, ip netip.Addr, ttl time.Duration) (string, time.Duration) {
 	if full := is.Config().ClearanceTTL; ttl <= 0 || ttl > full {
 		ttl = full
@@ -38,9 +39,9 @@ func (is *Issuer) ClearanceFor(fpBind string, ip netip.Addr, ttl time.Duration) 
 	return is.clearance(hex.EncodeToString(nb), now.Unix(), now.Add(ttl).Unix(), fpBind, p4, p6), ttl
 }
 
-// SlotFillWindow: how long after issuance the other address family's slot
-// may still be filled (Happy Eyeballs switches early). Afterwards an empty
-// slot fails, so one solve can't be spread over a proxy pool.
+// SlotFillWindow is how long after issuance a cookie's empty address-family
+// slot may be filled (Happy Eyeballs switches early). Later an empty slot
+// fails, so one solve can't be spread over a proxy pool.
 const SlotFillWindow = 10 * time.Minute
 
 func (is *Issuer) clearance(id string, iat, exp int64, fp, p4, p6 string) string {
@@ -74,11 +75,10 @@ func (is *Issuer) prefixHash(ip netip.Addr) (int, string) {
 	return fam, hex.EncodeToString(sum[:12])
 }
 
-// CheckClearance validates a cookie against the client stack and IP. The
-// cookie holds one IPv4 and one IPv6 prefix slot: a dual-stack browser that
-// switches family fills the empty slot once (refresh is the cookie value to
-// set) instead of being challenged again. A filled slot must match. id is
-// unique per solved challenge.
+// CheckClearance validates a cookie against the client stack and IP, and
+// returns its per-solve id. A dual-stack client that switches address family
+// fills the cookie's empty slot once, returned as refresh, instead of being
+// challenged again.
 func (is *Issuer) CheckClearance(v, fpBind string, ip netip.Addr) (ok bool, refresh, id string) {
 	payload, ok := is.open("clr", v)
 	if !ok {

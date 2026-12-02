@@ -118,9 +118,8 @@ func (p *Penalty) Fail(key string) bool {
 // Ban bans key for the default duration; see BanFor.
 func (p *Penalty) Ban(key string) bool { return p.BanFor(key, 0) }
 
-// BanFor bans key for ttl (0: the default). It reports whether the key was
-// not already banned (callers persist only new bans: no write per repeated
-// trap hit). An existing longer ban is kept.
+// BanFor bans key for ttl (0 means the default), keeping any longer ban. It
+// reports whether the ban is new, so callers persist each ban only once.
 func (p *Penalty) BanFor(key string, ttl time.Duration) bool {
 	if ttl <= 0 {
 		ttl = p.ban

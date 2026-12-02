@@ -170,8 +170,8 @@ func SignatureFingerprint(b []byte) (Fingerprint, error) {
 			h.ALPN = e.ALPN
 		}
 	}
-	// "partial: true" files (newest profiles) list supported_versions and ALPN
-	// without contents. Every browser sends TLS 1.3+1.2 and h2,http/1.1 there.
+	// "partial: true" profiles list supported_versions and ALPN without
+	// contents; every browser sends TLS 1.3+1.2 and h2,http/1.1 there.
 	for _, id := range h.Extensions {
 		if id == 0x002b && len(h.Versions) == 0 {
 			h.Versions = []uint16{0x0304, 0x0303}

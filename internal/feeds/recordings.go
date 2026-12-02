@@ -10,8 +10,8 @@ import (
 	"antibot/internal/fp"
 )
 
-// parseRecordings reads the output of tools/recorder (export.py): one JSON
-// object per line, already classified on the recording machine.
+// parseRecordings reads tools/recorder output: one pre-classified JSON
+// object per line.
 func parseRecordings(_ Env, _ Feed, body []byte) (Result, error) {
 	var res Result
 	sc := bufio.NewScanner(bytes.NewReader(body))
@@ -39,7 +39,7 @@ func parseRecordings(_ Env, _ Feed, body []byte) (Result, error) {
 		default:
 			continue
 		}
-		if r.JA4R != "" { // recompute with today's stable rule
+		if r.JA4R != "" { // recompute with the current stable rule
 			if full, stable, err := fp.FromRaw(r.JA4R); err == nil && full == r.JA4 {
 				r.JA4Stable = stable
 			}
@@ -57,8 +57,8 @@ func parseRecordings(_ Env, _ Feed, body []byte) (Result, error) {
 	if len(res.Fingerprints) == 0 {
 		return res, errors.New("no recordings")
 	}
-	// After GREASE normalisation an impersonator may turn out to be a
-	// perfect copy of a real browser: never call those "tool".
+	// After GREASE normalisation an impersonator may be a perfect copy of a
+	// real browser: never call those "tool".
 	real := map[string]bool{}
 	for _, f := range res.Fingerprints {
 		if f.Kind == "browser" {
@@ -71,17 +71,15 @@ func parseRecordings(_ Env, _ Feed, body []byte) (Result, error) {
 		case f.Kind == "tool" && real[f.JA4Stable+"|"+f.H2]:
 			f.Kind, f.Note = "unknown", "perfect copy of a real browser recording (after HTTP/2 GREASE normalisation): "+f.Note
 		case f.Kind == "tool" && strings.HasPrefix(f.Note, "browser ") && !impossibleForBrowser(f.JA4):
-			// A profile claiming a browser version we did not record (e.g.
-			// Chrome < 113, Firefox Android) may be an exact copy of it:
-			// never penalise such tuples.
+			// It claims a browser version we never recorded and may copy it exactly.
 			f.Kind, f.Note = "unknown", "unverifiable (browser version not recorded): "+f.Note
 		}
 	}
 	return res, sc.Err()
 }
 
-// impossibleForBrowser: JA4s no browser sends over TCP TLS (h3 ALPN on TCP,
-// no ALPN at all, TLS < 1.2).
+// impossibleForBrowser reports JA4s no browser sends over TCP: h3 or no
+// ALPN, or TLS below 1.2.
 func impossibleForBrowser(ja4 string) bool {
 	if len(ja4) < 10 {
 		return true

@@ -576,8 +576,8 @@ func TestUAVersionStaleTLS(t *testing.T) {
 	h.lastReasons(1)
 	evs, _ := h.st.RecentEvents(context.Background(), "", "", 1)
 	ja4 := evs[0].JA4
-	// Our JA4 = an old generation (Firefox 100-118); Firefox moved to a new
-	// stack at 119. A UA claiming Firefox 140 on the old stack is stale.
+	// Our JA4 is an older Firefox stack (100-118), replaced at 119: a UA
+	// claiming Firefox 140 on it is stale.
 	for _, q := range []string{
 		`INSERT INTO ja4_ua_versions VALUES (?, 'firefox', 'gecko', 100, 118, 50, 'now')`,
 		`INSERT INTO ja4_ua_versions VALUES ('t13d1717h2_5b57614c22b0_3cbfd9057e0d', 'firefox', 'gecko', 119, 145, 50, 'now')`,
@@ -668,8 +668,8 @@ func htmlBackend(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, "<p>page</p>")
 }
 
-// A browser runs the page beacon on every page; a clearance cookie copied
-// into an HTTP client never does, and is revoked after beacon_miss_max views.
+// A clearance cookie copied into an HTTP client never runs the beacon and is
+// revoked after beacon_miss_max page views.
 func TestBeaconRevokesCopiedCookie(t *testing.T) {
 	h := newHarness(t)
 	h.eng.BeaconEnforce = true
@@ -743,14 +743,13 @@ func TestHoneypot(t *testing.T) {
 	}
 }
 
-// Soft signals only (here CDP + pre-granted permissions = 60 = fail): no dead end, a
-// "Continue" round; clicking it passes with a short clearance. Hard tells
-// never get the button.
+// A soft-only failure gets a Continue round that passes with a short
+// clearance; hard tells never get the button.
 func TestGrayZoneContinue(t *testing.T) {
 	h := newHarness(t)
 	c := h.client(true)
 	sig := cleanSignals()
-	sig.CDP, sig.Perms = true, 3 // 30 + 30: soft only
+	sig.CDP, sig.Perms = true, 3 // 30 + 30: fails, but soft only
 	code, out := h.verify(c, h.getChallenge(c), sig)
 	btn, _ := out["button"].(string)
 	if code != 403 || btn == "" {

@@ -139,12 +139,6 @@ func NormCategory(s string) string {
 	return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return r == ' ' || r == '_' || r == '/' }), "-")
 }
 
-// ---------------------------------------------------------------- IP lists
-
-// ---------------------------------------------------------------- ASN
-
-// ---------------------------------------------------------------- bots
-
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
 func slug(s string) string {
@@ -164,9 +158,3 @@ func excluded(url string, ex []string) bool {
 	}
 	return false
 }
-
-// ---------------------------------------------------------------- fingerprints
-
-// ---------------------------------------------------------------- research-pass formats
-
-// ---------------------------------------------------------------- JA3 catalogues

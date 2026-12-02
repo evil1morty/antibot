@@ -252,10 +252,9 @@ func (s *Set) ContainsU(u U128) bool {
 	return i > 0 && !s.v6[i-1].Hi.less(u)
 }
 
-// Flatten turns ranges that may nest or overlap into sorted,
-// non-overlapping segments. Inside a nested range the inner one wins; on a
-// partial overlap the later-starting one does. rng gives access to each
-// element's range; segments are copies of the winning element.
+// Flatten turns nested or overlapping ranges into sorted, disjoint segments,
+// each a copy of the winning element (rng returns an element's range). The
+// inner range wins when nested, the later-starting one on partial overlap.
 func Flatten[T any](in []T, rng func(*T) *Range) []T {
 	slices.SortStableFunc(in, func(a, b T) int {
 		ra, rb := rng(&a), rng(&b)

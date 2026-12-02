@@ -1,11 +1,6 @@
-// Package gpu learns which GPU produced which WebGL pixel hash.
-//
-// The challenge renders a fixed WebGL scene and hashes the pixels. The hash
-// depends on the GPU, driver and OS, not on anything JavaScript can spoof,
-// while the renderer string is easy to fake. Clean challenge passes record
-// (hash, vendor, OS) from distinct networks; once a hash is established, a
-// submission that pairs it with another vendor or OS is lying about one of
-// them.
+// Package gpu learns which GPU vendor and OS produce each WebGL pixel hash.
+// The hash depends on hardware, driver and OS, unlike the easily faked
+// renderer string, so a claim contradicting an established hash is a lie.
 package gpu
 
 import (
@@ -86,7 +81,7 @@ type Store struct {
 	idx atomic.Pointer[Index]
 }
 
-// NewStore uses db (tables from migration 040).
+// NewStore returns a Store backed by db.
 func NewStore(db *sql.DB) *Store { return &Store{db: db} }
 
 // Index returns the current snapshot (nil before the first Reload).
@@ -118,7 +113,7 @@ func (s *Store) Record(ctx context.Context, hash, vendor, os, prefix string) err
 }
 
 // Reload rebuilds the Index from hashes seen from at least minSources
-// networks (smaller ones can't decide anything yet).
+// networks.
 func (s *Store) Reload(ctx context.Context, minSources int) error {
 	if minSources < 1 {
 		minSources = 1

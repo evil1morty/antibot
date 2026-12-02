@@ -40,7 +40,7 @@ func (s *Store) loadVersions(ctx context.Context) (map[verKey]VersionRange, erro
 	seed, err := s.db.QueryContext(ctx, `SELECT ja4_stable, user_agent FROM known_fingerprints
 		WHERE kind = 'browser' AND ja4_stable <> '' AND user_agent <> ''`)
 	if err != nil {
-		return out, nil // table may not exist in old schemas
+		return out, nil // seeding is optional
 	}
 	defer seed.Close()
 	for seed.Next() {
@@ -71,8 +71,7 @@ func (s *Store) VersionRangeFor(ja4, browser string) (VersionRange, bool) {
 	return v, ok
 }
 
-// RecordVersion widens the learned range for a JA4 after a clean challenge
-// pass.
+// RecordVersion widens the learned range for a JA4 after a clean pass.
 func (s *Store) RecordVersion(ctx context.Context, ja4 string, in ua.Info) error {
 	if ja4 == "" || in.Browser == "" || in.Major == 0 {
 		return nil

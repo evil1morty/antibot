@@ -45,7 +45,7 @@ func (e *entry) bytes() int64 { return int64(len(e.gz) + len(e.br) + len(e.raw))
 // Options configures a Handler.
 type Options struct {
 	// Inject returns snippets added to every HTML page: head goes before
-	// </head>, body before the last </body>. Called per request (cheap).
+	// </head>, body before the last </body>. It runs per request, so keep it cheap.
 	Inject func() (head, body string)
 }
 

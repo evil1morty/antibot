@@ -69,14 +69,14 @@ type Plugins struct {
 	Mimes int      `json:"mimes"`
 }
 
-// PlatAPIs: Chrome APIs that exist on desktop only (EyeDropper, WebHID) or
-// on Android only (Contact Picker).
+// PlatAPIs records Chrome APIs that exist only on desktop (EyeDropper,
+// WebHID) or only on Android (Contact Picker).
 type PlatAPIs struct {
 	Desktop bool `json:"desk"`
 	Android bool `json:"andr"`
 }
 
-// Fonts: which OS-typical fonts the canvas can render.
+// Fonts records which OS-typical fonts the canvas can render.
 type Fonts struct {
 	SegoeUI    bool `json:"segoe"`
 	Consolas   bool `json:"consolas"`

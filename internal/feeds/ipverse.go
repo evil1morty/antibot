@@ -127,12 +127,13 @@ func parseIpverseASMeta(_ Env, f Feed, body []byte) (Result, error) {
 	return res, nil
 }
 
-// Common web asset extensions never become suffix traps.
+// safeExt lists extensions of ordinary site assets and downloads, which
+// never become suffix traps.
 var safeExt = map[string]bool{".js": true, ".mjs": true, ".css": true, ".json": true, ".xml": true, ".txt": true,
 	".pdf": true, ".zip": true, ".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".svg": true, ".webp": true,
 	".avif": true, ".ico": true, ".html": true, ".htm": true, ".woff": true, ".woff2": true, ".ttf": true,
 	".mp4": true, ".webm": true, ".mp3": true, ".map": true, ".webmanifest": true, ".md": true,
-	".exe": true, ".dll": true, ".bat": true, ".msi": true, ".dmg": true, ".apk": true} // downloads a site may host
+	".exe": true, ".dll": true, ".bat": true, ".msi": true, ".dmg": true, ".apk": true}
 
 // parseTrapLines reads a list of probe patterns into traps. feeds.param:
 //

@@ -8,9 +8,8 @@ import (
 	"antibot/internal/store"
 )
 
-// ban puts ip in the penalty box and, if configured, persists it. In
-// observe mode it only logs: observe must have no side effects, or bans
-// collected while testing would hit visitors after switching to enforce.
+// ban puts ip in the penalty box and optionally persists the ban. Observe
+// mode only logs, so bans collected while testing never reach visitors later.
 func (e *Engine) ban(ip netip.Addr, source, note string, ttl time.Duration, s store.Settings) {
 	if s.Observe {
 		e.Log.Info("would ban (observe mode)", "ip", ip.String(), "source", source, "note", note)
@@ -36,9 +35,9 @@ func (e *Engine) ban(ip netip.Addr, source, note string, ttl time.Duration, s st
 	}()
 }
 
-// AdmitConn is netx.Listener.Admit: before any TLS work, refuse banned
-// clients (manual/persisted deny rules, penalty box) and clients over the
-// per-client connection cap. Observe mode refuses nothing.
+// AdmitConn is the netx.Listener.Admit hook: it refuses banned clients and
+// clients over the connection cap before any TLS work. Observe mode refuses
+// nothing.
 func (e *Engine) AdmitConn(ip netip.Addr, open int) bool {
 	rules := e.Store.Rules()
 	s := rules.Settings

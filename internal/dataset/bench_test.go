@@ -11,7 +11,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// go test ./internal/dataset -bench . -args -db=path  (skipped without ANTIBOT_BENCH_DB)
+// BenchmarkLookups needs ANTIBOT_BENCH_DB set to a populated database.
 func BenchmarkLookups(b *testing.B) {
 	path := os.Getenv("ANTIBOT_BENCH_DB")
 	if path == "" {

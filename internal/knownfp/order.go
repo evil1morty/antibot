@@ -13,11 +13,9 @@ func (x *Index) HeaderOrders(family string) [][]string {
 // before relative order is judged at all.
 const MinCommonHeaders = 4
 
-// OrderConsistent reports whether observed agrees with at least one
-// reference order: every header present in both appears in the same
-// relative order. Headers missing from either side are ignored, so request
-// types (navigation vs fetch) and headers added by proxies don't matter.
-// With no references, or too few shared headers, it returns true.
+// OrderConsistent reports whether the headers that observed shares with
+// some reference keep their relative order. One-sided headers are ignored,
+// and fewer than MinCommonHeaders shared headers count as consistent.
 func OrderConsistent(observed []string, refs [][]string) bool {
 	if len(refs) == 0 {
 		return true

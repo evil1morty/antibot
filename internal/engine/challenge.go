@@ -31,8 +31,8 @@ func (e *Engine) serveChallenge(w http.ResponseWriter, r *http.Request, rules *s
 		io.WriteString(w, `{"error":"challenge_required"}`)
 		return
 	}
-	// Escalation: one extra proof-of-work bit per challenge_bits_per points
-	// of request risk, capped (lower on phones, whose CPUs are slow).
+	// One extra proof-of-work bit per challenge_bits_per points of risk,
+	// capped; phones get half the cap because their CPUs are slow.
 	s := rules.Settings
 	extra := 0
 	if s.ChallengeBitsPer > 0 {
@@ -108,9 +108,8 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 		}
 	}
 
-	// Pixel truth vs claimed GPU: a known software-rasteriser pixel hash
-	// under a renderer string that names a real GPU means the string is
-	// spoofed (a server browser dressed up as a desktop).
+	// A software rasteriser's pixel hash under a renderer string naming a
+	// real GPU means the string is spoofed.
 	if res.Fatal == "" {
 		if kind := rules.RenderHashes[strings.ToLower(sub.Signals.GLHash)]; kind == "software" {
 			code := "js-gl-software-pixels"
@@ -128,7 +127,7 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 		}
 	}
 
-	// Learned pixel truth: a hash established for another GPU vendor or OS.
+	// A pixel hash learned for another GPU vendor or OS.
 	if res.Fatal == "" && e.GPU != nil && sub.Signals.GLX && !challenge.PrivacyMode(sub.Signals, view) {
 		vm, om := e.GPU.Index().Verdict(sub.Signals.GLHash, gpu.Vendor(sub.Signals.GLRenderer), f.ua.OS)
 		for code, hit := range map[string]bool{"js-gl-hash-vendor-mismatch": vm, "js-gl-hash-os-mismatch": om} {
@@ -159,8 +158,8 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 		writeJSON(http.StatusForbidden, map[string]any{"ok": false})
 		return
 	case !res.OK && !hardReason(res.Reasons, rules) && res.Score < rules.Settings.ContinueMaxScore && !res.Button:
-		// Gray zone: only soft signals (privacy tools, odd setups). A
-		// person gets a "Continue" button instead of a dead end; no penalty.
+		// Soft signals only (privacy tools, odd setups): offer a Continue
+		// button instead of a dead end, without a penalty.
 		d.Action, d.Reasons = Fail, append(d.Reasons, "offer-continue")
 		e.record(r, f, d, rules)
 		writeJSON(http.StatusForbidden, map[string]any{"ok": false, "button": e.Iss.IssueButton(e.bind(f), res.Return)})
@@ -176,8 +175,7 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 		return
 	}
 
-	// Risk-scored clearance: a pass with any signal raised lasts shorter and
-	// is re-checked sooner.
+	// A pass with any signal raised gets a shorter clearance.
 	var short time.Duration
 	if res.Score > 0 {
 		short = time.Duration(rules.Settings.ClearanceBorderlineMin) * time.Minute
@@ -217,9 +215,8 @@ func (e *Engine) serveInternal(w http.ResponseWriter, r *http.Request, rules *st
 	writeJSON(http.StatusOK, map[string]any{"ok": true, "return": res.Return})
 }
 
-// learnable: tuples known as tools, libraries or malware (or HTTP/2 that only
-// impersonators send) are never promoted to the allowlist, however many
-// networks pass the challenge with them.
+// learnable reports whether f's tuple may be promoted to the allowlist. Known
+// tool, library and malware fingerprints never are, however often they pass.
 func (e *Engine) learnable(f facts) bool {
 	d := e.Data()
 	if d == nil || f.tls == nil {
@@ -237,8 +234,8 @@ func (e *Engine) learnable(f facts) bool {
 	return true
 }
 
-// hardReason: any reason weighing at least 100 is a tell no real browser
-// produces; those never get the click-to-continue round.
+// hardReason reports whether any reason weighs 100 or more: a tell no real
+// browser produces, which never gets the click-to-continue round.
 func hardReason(reasons []string, rules *store.Rules) bool {
 	for _, r := range reasons {
 		if rules.W(r) >= 100 {

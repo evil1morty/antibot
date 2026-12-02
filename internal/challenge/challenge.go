@@ -1,10 +1,6 @@
-// Package challenge implements the active layer: a server-issued,
-// connection-bound proof-of-work + browser-signal challenge, scored on the
-// server, and an HMAC clearance cookie bound to the client's fingerprint.
-//
-// Impersonation clients that copy a browser's TLS/HTTP-2 bytes exactly do not
-// run JavaScript, so they stop here. Real browsers under automation run it,
-// and are caught (partially) by the signal scoring.
+// Package challenge issues and verifies the JavaScript challenge: a
+// connection-bound proof-of-work plus browser signals scored on the server,
+// and the HMAC clearance cookie that a pass earns.
 package challenge
 
 import (
@@ -45,7 +41,8 @@ type Issuer struct {
 	used map[string]time.Time
 }
 
-// NewIssuer uses key (>= 32 bytes) for all MACs.
+// NewIssuer returns an Issuer that signs with key, which must be at least 32
+// bytes.
 func NewIssuer(key []byte, cfg Config) (*Issuer, error) {
 	if len(key) < 32 {
 		return nil, errors.New("challenge: key must be at least 32 bytes")
@@ -55,15 +52,14 @@ func NewIssuer(key []byte, cfg Config) (*Issuer, error) {
 	return is, nil
 }
 
-// SetConfig swaps the tunables (settings reloads apply live).
+// SetConfig replaces the tunables; it is safe to call while serving.
 func (is *Issuer) SetConfig(cfg Config) { is.cfg.Store(&cfg) }
 
 // Config returns the active tunables.
 func (is *Issuer) Config() Config { return *is.cfg.Load() }
 
-// Binding is what a token and a clearance cookie are tied to: the client's
-// IP prefix, stable JA4, HTTP/2 fingerprint and User-Agent. A cookie solved
-// in a real browser fails when replayed from a different client stack.
+// Binding ties a challenge token to the client's IP prefix, stable JA4,
+// HTTP/2 fingerprint and User-Agent, so it can't be solved elsewhere.
 func (is *Issuer) Binding(ip netip.Addr, ja4, h2, ua string) string {
 	pfx := ""
 	ip = ip.Unmap()
@@ -81,7 +77,8 @@ func (is *Issuer) Binding(ip netip.Addr, ja4, h2, ua string) string {
 	return hex.EncodeToString(sum[:16])
 }
 
-// Prefix returns the bound IP prefix string (used for learning/penalties).
+// Prefix returns ip's prefix at the v4 or v6 length, or the whole address
+// when that length is 0.
 func Prefix(ip netip.Addr, v4, v6 int) string {
 	ip = ip.Unmap()
 	b := v4
@@ -175,7 +172,7 @@ type Submission struct {
 	Probe   string  `json:"p"` // result of the per-token probe script
 }
 
-// Result of verifying a submission.
+// Result is the outcome of verifying a submission.
 type Result struct {
 	OK      bool     `json:"ok"`
 	Return  string   `json:"return,omitempty"`
@@ -185,9 +182,8 @@ type Result struct {
 	Button  bool     `json:"-"`               // the click-to-continue round
 }
 
-// Verify checks token integrity, expiry, binding, replay, proof-of-work and
-// the browser signals. headerUA is the request's User-Agent header; family
-// is the UA family name parsed from it.
+// Verify checks the token (integrity, expiry, binding, replay), the
+// proof-of-work and the browser signals against the request's User-Agent.
 func (is *Issuer) Verify(sub Submission, bind, headerUA string, info UAView, w Weights) Result {
 	cfg := is.Config()
 	payload, ok := is.open("tok", sub.Token)
@@ -240,7 +236,7 @@ func (is *Issuer) markUsed(nonce string, exp time.Time) bool {
 				delete(is.used, k)
 			}
 		}
-		if len(is.used) >= maxUsed { // flood: refuse (the page retries) rather than grow
+		if len(is.used) >= maxUsed { // under a flood, refuse rather than grow
 			return false
 		}
 	}

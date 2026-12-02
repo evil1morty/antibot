@@ -1,7 +1,6 @@
-// Package iprep holds the in-memory IP reputation index built from the
-// ip_ranges table (filled by feeds). Scores combine per category: the
-// highest score within a category counts once, categories add up, so
-// overlapping lists of the same kind don't double count.
+// Package iprep is the in-memory IP reputation index built from ip_ranges.
+// The best hit per category counts once and categories add up, so
+// overlapping lists of one kind don't double count.
 package iprep
 
 import (

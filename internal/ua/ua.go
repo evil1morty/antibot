@@ -45,11 +45,12 @@ func Parse(s string) Info {
 		}
 	}
 
+	// Android before iOS: Windows Phone 8.1 claims both ("Android 4.0; ... like iPhone OS 7_0_3").
 	switch {
-	case strings.Contains(s, "iPhone"), strings.Contains(s, "iPad"), strings.Contains(s, "iPod"):
-		in.OS = "iOS"
 	case strings.Contains(s, "Android"):
 		in.OS = "Android"
+	case strings.Contains(s, "iPhone OS"), strings.Contains(s, "CPU OS"):
+		in.OS = "iOS"
 	case strings.Contains(s, "CrOS"):
 		in.OS = "Chrome OS"
 	case strings.Contains(s, "Windows"):
@@ -89,15 +90,20 @@ func parseBrowser(in *Info, s string, vers map[string]int) {
 		}
 	case vers["Firefox"] > 0 && strings.Contains(s, "Gecko/"):
 		in.Family, in.Browser, in.Major = Gecko, "firefox", vers["Firefox"]
+	case vers["Edge"] > 0:
+		// Legacy EdgeHTML; its Chrome/ token is a disguise.
 	case vers["Chrome"] > 0 || vers["HeadlessChrome"] > 0 || vers["Chromium"] > 0:
 		in.Family = Chromium
 		in.EngineMajor = max(vers["Chrome"], vers["HeadlessChrome"], vers["Chromium"])
 		switch {
-		case vers["Edg"] > 0:
-			in.Browser, in.Major = "edge", vers["Edg"]
+		case strings.Contains(s, "; wv)"):
+			// An Android WebView: app tokens after it (OPR/, SamsungBrowser/) name the app, not the browser.
+			in.Browser, in.Major = "chrome", in.EngineMajor
+		case vers["Edg"] > 0, vers["EdgA"] > 0:
+			in.Browser, in.Major = "edge", max(vers["Edg"], vers["EdgA"])
 		case vers["OPR"] > 0:
 			in.Browser, in.Major = "opera", vers["OPR"]
-		case vers["SamsungBrowser"] > 0:
+		case vers["SamsungBrowser"] > 0 && vers["OculusBrowser"] == 0: // Quest sends a stale SamsungBrowser/4.0
 			in.Browser, in.Major = "samsung", vers["SamsungBrowser"]
 		default:
 			in.Browser, in.Major = "chrome", in.EngineMajor

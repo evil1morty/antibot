@@ -60,7 +60,7 @@ favour **never bothering a real visitor** over blocking everything.
     <td align="center"><h2>5.1 M</h2>database rows in 33 tables</td>
     <td align="center"><h2>217</h2>feed sources</td>
     <td align="center"><h2>185 MB</h2>memory, everything loaded</td>
-    <td align="center"><h2>100</h2>tests, plus 5 fuzzers</td>
+    <td align="center"><h2>103</h2>tests, plus 5 fuzzers</td>
   </tr>
 </table>
 
@@ -294,12 +294,14 @@ WantedBy=multi-user.target
 ## 🛠️ Development
 
 ```sh
-go test -race ./...                       # 100 tests, including end-to-end TLS and HTTP/2
+go test -race ./...                       # 103 tests, including end-to-end TLS and HTTP/2
 go test -fuzz FuzzSniffer ./internal/fp   # one of 5 fuzz targets
 ```
 
 Browser checks are regression-tested with submissions captured from real Chrome and
-Firefox, and the challenge JavaScript runs under Node in the tests.
+Firefox, and the challenge JavaScript runs under Node in the tests. The User-Agent
+parser is checked against 385 labeled user agents from Matomo's device-detector
+(`go run ./tools/uacorpus` rebuilds them).
 
 ```
 cmd/antibot          server and feeds command
